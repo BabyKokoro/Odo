@@ -1,0 +1,393 @@
+import './style.css';
+import { fuelTypes, modelFor, tasks } from './catalog.ts';
+import { convertFuel, localDate, localTime, odoEntries, odometerIsConsistent, parsedNumber, positiveInteger, serviceStatuses, validDate } from './domain.ts';
+import { disablePush, enablePush, preparePush, pushView, refreshPush } from './push.ts';
+import { readState, updateState } from './store.ts';
+import type { Entry, FuelPurchase, Interval, Locale, State, Vehicle } from './types.ts';
+import { renderView, taskLabel, tr } from './ui.ts';
+import type { Route } from './ui.ts';
+
+const container = document.querySelector<HTMLElement>('#app')!;
+const routes = new Set<Route>(['home','garage','vehicle','odometer','fuel','recap','service','visit','settings']);
+let state: State;
+let notice = '';
+let noticePath = '';
+let modelId = 'aerox-connected';
+let offlineReady = false;
+let lastDate = localDate();
+
+function currentRoute() {
+  const [next, search = ''] = location.hash.slice(1).split(':');
+  return { route: routes.has(next as Route) ? next as Route : 'home', search };
+}
+
+function t(id: string, en: string) {
+  return tr(state.locale,id,en);
+}
+
+function activeVehicle(draft = state) {
+  return draft.vehicles.find(vehicle => vehicle.id === draft.profile?.activeVehicleId) ?? draft.vehicles[0];
+}
+
+function repaint(focus = false) {
+  document.documentElement.lang = state.locale;
+  container.innerHTML = renderView({
+    ...currentRoute(), state, offlineReady, online:navigator.onLine,
+    notice: location.hash.slice(1) === noticePath ? notice : '', modelId, push:pushView(state),
+  });
+  if (focus) container.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});
+}
+
+function updateNetworkStatus() {
+  container.querySelectorAll<HTMLElement>('[data-network-status]').forEach(node => {
+    node.textContent = !navigator.onLine ? 'Offline' : offlineReady
+      ? t('Siap offline','Offline ready') : t('Menyiapkan offline','Preparing offline access');
+  });
+}
+
+function go(path: string, message = '') {
+  notice = message;
+  noticePath = path;
+  if (location.hash === '#' + path) repaint(true);
+  else location.hash = path;
+}
+
+function failure(id: string, en: string): never {
+  throw new InputError(t(id,en));
+}
+
+class InputError extends Error {}
+
+function val(data: FormData, key: string) {
+  return String(data.get(key) ?? '').trim();
+}
+
+function localeValue(value: string): Locale {
+  return value === 'en' ? 'en' : 'id';
+}
+
+function reading(input: string) {
+  const value = parsedNumber(input,state.locale);
+  const metres = Math.round(value * 1000);
+  if (!Number.isSafeInteger(metres) || metres < 0 || metres > 1000000000) {
+    failure('Masukkan angka odometer yang valid.', 'Enter a valid odometer reading.');
+  }
+  return metres;
+}
+
+function dateValue(input: string) {
+  if (!validDate(input) || input > localDate()) failure('Masukkan tanggal yang valid hingga hari ini.','Enter a valid date up to today.');
+  return input;
+}
+
+function makeEntry(vehicleId: string, kind: Entry['kind'], date: string | null, time: string, metres: number | null): Entry {
+  return { id:crypto.randomUUID(),vehicleId,kind,date,time,metres,createdAt:Date.now() };
+}
+
+function append(draft: State, entry: Entry) {
+  if (!odometerIsConsistent(draft.entries,entry)) {
+    failure('Odometer atau tanggal di luar urutan. Periksa catatan sebelumnya dan sesudahnya.','The odometer or date is out of order. Check the adjacent entries.');
+  }
+  draft.entries.push(entry);
+}
+
+function purchase(data: FormData): FuelPurchase | undefined {
+  const typeId = val(data,'fuelType');
+  if (!fuelTypes.some(type=>type.id===typeId)) return;
+  return convertFuel(typeId,parsedNumber(val(data,'amount'),state.locale),
+    parsedNumber(val(data,'price'),state.locale),val(data,'unit') === 'litres' ? 'litres' : 'idr',val(data,'full') === 'full');
+}
+
+function previewFuel(form: HTMLFormElement) {
+  const converted = purchase(new FormData(form));
+  const convertingToMoney = new FormData(form).get('unit') === 'litres';
+  const field = form.elements.namedItem('amount') as HTMLInputElement;
+  const label = field.closest('label')?.querySelector('.field-label');
+  if (label) label.textContent = convertingToMoney ? t('Volume (L)','Volume (L)') : t('Nominal (Rp)','Amount (Rp)');
+  const result = form.querySelector('[data-fuel-value]');
+  if (result) result.textContent = converted
+    ? convertingToMoney
+      ? 'Rp ' + new Intl.NumberFormat(state.locale === 'id' ? 'id-ID' : 'en-US').format(converted.rupiah)
+      : new Intl.NumberFormat(state.locale === 'id' ? 'id-ID' : 'en-US',{ maximumFractionDigits:3 }).format(converted.millilitres/1000) + ' L'
+    : '—';
+}
+
+async function submit(form: HTMLFormElement) {
+  const data = new FormData(form);
+  let follow = currentRoute().route as string;
+  let message = '';
+  let refresh = false;
+  switch (form.dataset.form) {
+    case 'profile': {
+      const name = val(data,'name');
+      if (!name || name.length > 40) failure('Masukkan nama panggilan yang valid.','Enter a valid nickname.');
+      state = await updateState(draft=>{
+        draft.profile ??= { name, activeVehicleId:'' };
+        draft.locale = localeValue(val(data,'locale'));
+      });
+      follow = 'vehicle';
+      break;
+    }
+    case 'vehicle': {
+      const model = modelFor(val(data,'model'));
+      if (!model) failure('Pilih model motor.','Choose a motorcycle model.');
+      const vehicle: Vehicle = {
+        id:crypto.randomUUID(),
+        modelId:model.id,
+        label:(val(data,'label') || 'Yamaha ' + model.name).slice(0,64),
+        factoryNew:val(data,'condition') === 'new',
+        intervals:{},
+      };
+      const start = makeEntry(vehicle.id,'initial',dateValue(val(data,'date')),localTime(),reading(val(data,'odo')));
+      state = await updateState(draft=>{
+        draft.vehicles.push(vehicle);
+        draft.entries.push(start);
+        draft.profile!.activeVehicleId=vehicle.id;
+      });
+      follow='home';
+      refresh=true;
+      break;
+    }
+    case 'language':
+      state=await updateState(draft=>{draft.locale=localeValue(val(data,'locale'));});
+      message=t('Bahasa tersimpan.','Language saved.');
+      refresh=true;
+      break;
+    case 'interval': {
+      const vehicleId = activeVehicle()?.id;
+      const task = tasks.find(value=>value.id===val(data,'task')&&!value.conditional);
+      if (!vehicleId || !task) return;
+      const interval: Interval = {};
+      for (const key of ['km','months'] as const) {
+        const input=val(data,key);
+        if (!input) continue;
+        const number=parsedNumber(input,state.locale);
+        if (!positiveInteger(number) || number > (key === 'months' ? 120 : 200000)) {
+          failure('Masukkan interval kilometer atau bulan yang valid.','Enter a valid interval in kilometres or months.');
+        }
+        interval[key]=number;
+      }
+      state=await updateState(draft=>{
+        const vehicle=draft.vehicles.find(value=>value.id===vehicleId)!;
+        if (interval.km || interval.months) vehicle.intervals[task.id]=interval;
+        else delete vehicle.intervals[task.id];
+      });
+      message=t('Interval tersimpan.','Interval saved.');
+      follow='service';
+      refresh=true;
+      break;
+    }
+    case 'odometer':
+    case 'fuel':
+    case 'service':
+    case 'baseline': {
+      const vehicle=activeVehicle();
+      if (!vehicle) return;
+      const kind=form.dataset.form;
+      const baseline=kind==='baseline';
+      const odo=val(data,'odo');
+      const rawDate=val(data,'date');
+      const date=baseline && !rawDate ? null : dateValue(rawDate);
+      const metres=baseline && !odo ? null : reading(odo);
+      const time=val(data,'time') ? val(data,'time') + ':00' : localTime();
+      const entry=makeEntry(vehicle.id,kind,date,time,metres);
+      if (kind==='fuel') {
+        const converted=purchase(data);
+        if (!converted) failure('Masukkan harga dan jumlah bensin yang valid.','Enter a valid fuel price and amount.');
+        entry.fuel=converted;
+      }
+      if (kind==='service' || baseline) {
+        entry.tasks=[...new Set(data.getAll('tasks').map(String))].filter(id=>tasks.some(task=>task.id===id));
+        if (!entry.tasks.length) failure('Pilih pekerjaan servis.','Select at least one service task.');
+        if (baseline && !date && metres===null) failure('Isi minimal tanggal atau odometer servis.','Enter the service date or odometer.');
+      }
+      state=await updateState(draft=>{
+        if (baseline) {
+          const previous=entry.tasks!;
+          draft.entries=draft.entries.filter(record=>{
+            if (record.kind!=='baseline' || record.vehicleId!==vehicle.id) return true;
+            record.tasks=record.tasks!.filter(id=>!previous.includes(id));
+            return record.tasks.length>0;
+          });
+        }
+        append(draft,entry);
+      });
+      const due=serviceStatuses(vehicle,state.entries,tasks,localDate()).filter(status=>status.status==='due');
+      if (kind==='odometer' || kind==='fuel') {
+        const saved=kind==='fuel'?t('Pengisian tersimpan.','Refuel saved.'):t('KM tersimpan.','Mileage saved.');
+        message=[saved,...due.map(status=>state.locale==='id'
+          ? 'Waktunya ' + status.task.idName.toLowerCase() + '!'
+          : 'Service due: ' + taskLabel(state.locale,status.task))].join(' ');
+        follow=kind==='fuel'?'recap':'home';
+      } else {
+        follow='service';
+        message=t('Catatan servis tersimpan.','Service record saved.');
+      }
+      refresh=true;
+      break;
+    }
+    default: return;
+  }
+  go(follow,message);
+  if (refresh) requestPushUpdate();
+}
+
+function report(error: unknown, target?: HTMLElement | null) {
+  const message=error instanceof InputError ? error.message : t('Perubahan belum tersimpan. Coba lagi.','Changes could not be saved. Try again.');
+  if (target) target.textContent=message;
+  else {
+    notice=message;
+    noticePath=location.hash.slice(1);
+    repaint();
+  }
+}
+
+async function runAction(action: string) {
+  if (action.startsWith('go:')) {
+    go(action.slice(3));
+    return;
+  }
+  if (action.startsWith('vehicle:')) {
+    const id=action.slice(8);
+    state=await updateState(draft=>{
+      if (draft.profile && draft.vehicles.some(vehicle=>vehicle.id===id)) draft.profile.activeVehicleId=id;
+    });
+    go('home');
+    return;
+  }
+  if (action==='push:on') {
+    const outcome=await enablePush();
+    state=await readState();
+    notice=outcome==='on' ? t('Izin notifikasi tersimpan.','Notification permission was saved.')
+      : outcome==='denied' ? t('Izin notifikasi belum diberikan.','Notification permission was not granted.')
+      : t('Layanan notifikasi belum tersedia.','The notification service is unavailable.');
+    noticePath=location.hash.slice(1);
+    repaint();
+    requestPushUpdate();
+  }
+  if (action==='push:off') {
+    await disablePush();
+    state=await readState();
+    notice=t('Notifikasi dimatikan.','Notifications are off.');
+    noticePath=location.hash.slice(1);
+    repaint();
+    requestPushUpdate();
+  }
+}
+
+function requestPushUpdate() {
+  void refreshPush().then(async ()=>{
+    state=await readState();
+    if (currentRoute().route==='settings' && !container.contains(document.activeElement)) repaint();
+  }).catch(()=>{ /* Pending changes remain on the device. */ });
+}
+
+function wire() {
+  container.addEventListener('submit',event=>{
+    const target=event.target as HTMLFormElement;
+    if (!target.dataset.form) return;
+    event.preventDefault();
+    const button=target.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (button?.disabled) return;
+    if (button) button.disabled=true;
+    void submit(target).catch(error=>report(error,target.querySelector<HTMLElement>('[data-form-error]'))).finally(()=>{
+      if (button) button.disabled=false;
+    });
+  });
+  container.addEventListener('click',event=>{
+    const target=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
+    if (!target || target.disabled) return;
+    target.disabled=true;
+    void runAction(target.dataset.action!).catch(error=>report(error)).finally(()=>{target.disabled=false;});
+  });
+  container.addEventListener('input',event=>{
+    const target=event.target as HTMLInputElement;
+    if (target.form?.dataset.form==='fuel') previewFuel(target.form);
+  });
+  container.addEventListener('change',event=>{
+    const target=event.target as HTMLInputElement;
+    const targetForm=target.form;
+    if (target.name==='model' && targetForm?.dataset.form==='vehicle') {
+      const values=new FormData(targetForm);
+      modelId=target.value;
+      repaint();
+      const newForm=container.querySelector<HTMLFormElement>('[data-form="vehicle"]');
+      for (const name of ['label','odo','date']) {
+        const input=newForm?.elements.namedItem(name) as HTMLInputElement | null;
+        if (input) input.value=val(values,name);
+      }
+      const condition=newForm?.elements.namedItem('condition') as HTMLSelectElement | null;
+      if (condition) condition.value=val(values,'condition');
+      newForm?.querySelector('select')?.focus();
+    }
+    if (targetForm?.dataset.form==='fuel') {
+      if (target.name==='fuelType') {
+        const selected=fuelTypes.find(fuel=>fuel.id===target.value);
+        const active=activeVehicle();
+        const recent=odoEntries(state.entries.filter(entry=>entry.vehicleId===active?.id))
+          .findLast(entry=>entry.fuel?.typeId===target.value);
+        if (selected) {
+          const input=targetForm.elements.namedItem('price') as HTMLInputElement;
+          input.value=new Intl.NumberFormat(state.locale==='id'?'id-ID':'en-US').format(recent?.fuel?.pricePerLitre ?? selected.examplePrice);
+        }
+      }
+      previewFuel(targetForm);
+    }
+  });
+  window.addEventListener('hashchange',()=>{
+    repaint(true);
+    window.scrollTo(0,0);
+  });
+  for (const name of ['online','offline']) window.addEventListener(name,()=>{
+    updateNetworkStatus();
+    if (navigator.onLine) requestPushUpdate();
+  });
+  window.setInterval(()=>{
+    const today=localDate();
+    if (today!==lastDate) {
+      lastDate=today;
+      if (!container.querySelector('form')) repaint();
+      requestPushUpdate();
+    }
+  },30000);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.visibilityState==='visible') {
+      lastDate=localDate();
+      void readState().then(latest=>{
+        state=latest;
+        if (!container.querySelector('form')) repaint();
+        requestPushUpdate();
+      });
+    }
+  });
+}
+
+async function start() {
+  try {
+    state=await readState();
+    const progress=container.querySelector('progress');
+    if (progress) progress.value=100;
+    wire();
+    repaint();
+    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      navigator.serviceWorker.addEventListener('message',event=>{
+        if (event.data?.kind==='odo-offline-ready') {
+          offlineReady=true;
+          updateNetworkStatus();
+        }
+      });
+      void navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+        offlineReady=true;
+        updateNetworkStatus();
+        return preparePush();
+      }).then(()=>{
+        if (currentRoute().route==='settings') repaint();
+        requestPushUpdate();
+      }).catch(()=>updateNetworkStatus());
+    }
+  } catch {
+    container.innerHTML=' <main class="startup"><div class="card"><h1>Odo</h1><p>Penyimpanan lokal belum bisa dibuka.</p><a href="/">Coba lagi</a></div></main>';
+  }
+}
+
+void start();

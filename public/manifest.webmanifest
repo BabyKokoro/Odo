@@ -1,0 +1,17 @@
+{
+  "name": "Odo",
+  "short_name": "Odo",
+  "description": "Catatan kilometer, bensin, dan servis motor.",
+  "lang": "id",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F2ED",
+  "theme_color": "#201F20",
+  "icons": [
+    { "src": "/icons/odo-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/odo-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/odo-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,10 @@
+# Riwayat versi Odo
+
+## 0.1.0
+
+- PWA Odo dengan logo 3D, ilustrasi Aerox, dua bahasa, pemasangan melalui browser, dan pencatatan offline tanpa akun.
+- Profil lokal dan beberapa motor. Pencatatan angka odometer total menghitung selisih dari catatan sebelumnya.
+- Riwayat bensin dengan masukan rupiah atau liter serta rekap konsumsi L/km dan km/L per periode penuh ke penuh yang tervalidasi.
+- Servis dihitung otomatis setelah ada patokan dan setiap odometer disimpan. Untuk motor lama, patokannya adalah servis pertama yang diketahui per pekerjaan. Untuk motor baru, patokan dapat dimulai dari tanggal dan odometer awal.
+- Pekerjaan servis dapat dikonfirmasi satu per satu atau bersama. Interval setiap pekerjaan dapat diisi sesuai buku servis unit.
+- Worker dan D1 untuk antrean serta pengiriman Web Push. Perlu konfigurasi Cloudflare dan verifikasi dengan Chrome Android setelah deployment.
