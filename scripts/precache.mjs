@@ -15,7 +15,8 @@ for (const name of files) {
   hash.update(name);
   hash.update(await readFile('dist/' + name));
 }
-const assets = ['/', ...files.map(name => '/' + name)];
+// Cloudflare redirects /index.html to the canonical app URL.
+const assets = ['/', ...files.filter(name => name !== 'index.html').map(name => '/' + name)];
 const source = await readFile('scripts/service-worker.js', 'utf8');
 hash.update(source);
 await writeFile('dist/sw.js', source

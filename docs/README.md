@@ -1,4 +1,4 @@
-# Odo 0.1.0
+# Odo 0.1.1
 
 Odo adalah PWA pribadi untuk mencatat kilometer, pengisian bensin, dan servis beberapa motor. Indonesia menjadi bahasa awal. Bahasa Inggris bisa dipilih di Pengaturan. Setelah persiapan pertama, catatan bisa dipakai offline dan tersimpan di IndexedDB perangkat.
 
@@ -38,11 +38,13 @@ npm run test:browser
 npm run worker:check
 ```
 
-Tes browser membuka build produksi dan memakai ukuran Android dan laptop. Untuk memakai Chromium yang sudah terpasang atau menghasilkan PNG layar setiap pengujian, setel masing-masing variabel lingkungan `ODO_CHROMIUM` dan `ODO_SCREENSHOTS`.
+Tes browser membuka build produksi pada ukuran Android dan laptop. Server uji meniru pengalihan `/index.html` ke `/` di Cloudflare. Tes memeriksa pembukaan ulang dan akses offline setelah service worker aktif. Untuk memakai Chromium yang sudah terpasang atau menghasilkan PNG layar setiap pengujian, setel masing-masing variabel lingkungan `ODO_CHROMIUM` dan `ODO_SCREENSHOTS`.
 
 ## Menyiapkan Cloudflare
 
 Catatan dan perhitungan offline dapat dipakai setelah aplikasi dimuat. Worker dan D1 diperlukan untuk Web Push yang berjalan saat Odo ditutup.
+
+Cloudflare memakai blok `previews` untuk menguji pull request. Pratinjau menyediakan tampilan dan pencatatan lokal. Database D1 dan Web Push dikonfigurasi pada deployment utama.
 
 1. Buat database D1 `odo-notifications` dan salin ID database yang diterbitkan Cloudflare ke `wrangler.jsonc` untuk binding `NOTIFICATIONS`. ID pada contoh adalah placeholder.
 2. Jalankan migrasi `npx wrangler d1 migrations apply odo-notifications --remote`.
