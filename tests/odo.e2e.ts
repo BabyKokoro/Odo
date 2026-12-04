@@ -48,6 +48,9 @@ for (const [device, viewport] of Object.entries({
     await expect(page.getByRole('heading',{name:'Beranda'})).toBeVisible();
     await page.evaluate(()=>navigator.serviceWorker.ready);
     await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('heading',{name:'Beranda'})).toBeVisible();
+    await expect(page.locator('.hero .reading')).toContainText('20.000');
     await expect(page.getByText('Waktunya ganti oli mesin!')).toHaveCount(0);
     await screenshot(page,device,'beranda');
 

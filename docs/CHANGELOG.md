@@ -1,5 +1,10 @@
 # Riwayat versi Odo
 
+## 0.1.1
+
+- Perbaiki `ERR_FAILED` saat membuka ulang Odo yang dipasang dari Cloudflare. Halaman utama dilayani dari alamat `/` agar browser bisa membukanya setelah pemasangan dan saat offline.
+- Uji pembukaan ulang di browser Android dan laptop dengan pengalihan alamat yang sama seperti Cloudflare.
+
 ## 0.1.0
 
 - PWA Odo dengan logo 3D, ilustrasi Aerox, dua bahasa, pemasangan melalui browser, dan pencatatan offline tanpa akun.

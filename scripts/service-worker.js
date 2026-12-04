@@ -24,7 +24,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(caches.match('/index.html', { cacheName }).then(response => response ?? fetch(event.request)));
+    event.respondWith(caches.match('/', { cacheName }).then(response => response ?? fetch(event.request)));
   } else if (assets.has(url.pathname)) {
     event.respondWith(caches.match(url.pathname, { cacheName }).then(response => response ?? fetch(event.request)));
   }

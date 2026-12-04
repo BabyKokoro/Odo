@@ -6,6 +6,7 @@
 
 - Antarmuka memakai HTML, CSS, dan TypeScript tanpa framework UI. Vite menyiapkan aset untuk pengembangan dan hosting. Cloudflare Workers menyajikan aset dan menangani pengiriman Web Push melalui pekerjaan terjadwal.
 - Manifest PWA menentukan ikon, nama, dan titik masuk. Service worker di perangkat menyimpan layar, terjemahan Indonesia dan Inggris, ikon, serta katalog dan gambar awal ke Cache Storage. Pertama kali perlu internet untuk menyiapkan semuanya. Aplikasi menampilkan progres saat memuat dan menandai kesiapan offline setelah unduhan berhasil.
+- Service worker menyimpan halaman utama dengan alamat `/`. Cloudflare mengalihkan `/index.html` ke alamat itu, sehingga memakai hasil pengalihan yang tersimpan untuk navigasi bisa memicu `ERR_FAILED` pada Chrome. Pembaruan mengganti cache aset berdasarkan versi build. Data pengguna tetap tersedia di IndexedDB.
 - IndexedDB menjadi penyimpanan utama untuk profil, preferensi, motor, odometer, bensin, dan servis. Catatan dan perhitungan tetap tersedia tanpa login dan tanpa koneksi setelah persiapan awal. Menghapus data situs dapat menghapus catatan lokal.
 - Cloudflare D1 diusulkan untuk menyimpan langganan dan jadwal notifikasi. Nama panggilan, catatan pemakaian, dan riwayat servis tersimpan di perangkat. Penyambungan QR, berbagi catatan, dan pemulihan data antarperangkat menyusul setelah pencatatan dasar siap.
 

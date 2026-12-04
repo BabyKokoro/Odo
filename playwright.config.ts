@@ -10,7 +10,7 @@ export default defineConfig({
     launchOptions: process.env.ODO_CHROMIUM ? { executablePath: process.env.ODO_CHROMIUM } : undefined,
   },
   webServer: {
-    command: 'npm run preview -- --port 4173 --strictPort',
+    command: 'node tests/preview.mjs',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
   },

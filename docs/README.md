@@ -1,4 +1,4 @@
-# Odo 0.1.0
+# Odo 0.1.1
 
 Odo adalah PWA pribadi untuk mencatat kilometer, pengisian bensin, dan servis beberapa motor. Indonesia menjadi bahasa awal. Bahasa Inggris bisa dipilih di Pengaturan. Setelah persiapan pertama, catatan bisa dipakai offline dan tersimpan di IndexedDB perangkat.
 
@@ -38,7 +38,7 @@ npm run test:browser
 npm run worker:check
 ```
 
-Tes browser membuka build produksi dan memakai ukuran Android dan laptop. Untuk memakai Chromium yang sudah terpasang atau menghasilkan PNG layar setiap pengujian, setel masing-masing variabel lingkungan `ODO_CHROMIUM` dan `ODO_SCREENSHOTS`.
+Tes browser membuka build produksi pada ukuran Android dan laptop. Server uji meniru pengalihan `/index.html` ke `/` di Cloudflare. Tes memeriksa pembukaan ulang dan akses offline setelah service worker aktif. Untuk memakai Chromium yang sudah terpasang atau menghasilkan PNG layar setiap pengujian, setel masing-masing variabel lingkungan `ODO_CHROMIUM` dan `ODO_SCREENSHOTS`.
 
 ## Menyiapkan Cloudflare
 
