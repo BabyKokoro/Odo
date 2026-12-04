@@ -44,6 +44,8 @@ Tes browser membuka build produksi pada ukuran Android dan laptop. Server uji me
 
 Catatan dan perhitungan offline dapat dipakai setelah aplikasi dimuat. Worker dan D1 diperlukan untuk Web Push yang berjalan saat Odo ditutup.
 
+Cloudflare memakai blok `previews` untuk menguji pull request. Pratinjau menyediakan tampilan dan pencatatan lokal. Database D1 dan Web Push dikonfigurasi pada deployment utama.
+
 1. Buat database D1 `odo-notifications` dan salin ID database yang diterbitkan Cloudflare ke `wrangler.jsonc` untuk binding `NOTIFICATIONS`. ID pada contoh adalah placeholder.
 2. Jalankan migrasi `npx wrangler d1 migrations apply odo-notifications --remote`.
 3. Buat pasangan kunci Web Push VAPID. Tetapkan `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` di lingkungan Worker. Masukkan kunci privat melalui Cloudflare Secrets. Jangan simpan kredensial di repositori.
