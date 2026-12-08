@@ -1,4 +1,4 @@
-# Odo 0.1.3
+# Odo 0.1.4
 
 Odo adalah PWA pribadi untuk mencatat kilometer, pengisian bensin, dan servis beberapa motor. Indonesia menjadi bahasa awal. Bahasa Inggris bisa dipilih di Pengaturan. Setelah persiapan pertama, catatan bisa dipakai offline dan tersimpan di IndexedDB perangkat.
 
@@ -26,7 +26,8 @@ Buka alamat yang ditampilkan Vite. Setelah membuka Odo pada host HTTPS di Chrome
 2. Pakai **Catat KM** untuk memasukkan angka total. Untuk motor baru, jadwal dengan interval yang tersedia mulai dari catatan awal. Untuk motor lama, isi **Catat servis** atau **Isi patokan servis** per pekerjaan sebelum Odo memicu pengingatnya.
 3. Pilih jenis bensin, periksa harga contoh terhadap harga pom bensin, dan isi rupiah atau liter. Tandai penuh atau sebagian. Buka **Rekap pengisian** untuk melihat setiap periode penuh ke penuh.
 4. Setelah pekerjaan servis dilakukan, tekan **Sudah dikerjakan** atau catat beberapa pekerjaan sekaligus. Periksa tanggal dan odometer sebelum simpan.
-5. Gunakan **Atur interval** dengan data buku servis unit. Preset oli mesin 3.000 km atau tiga bulan memakai panduan umum Yamaha Aerox dan ditandai sumbernya. Beberapa interval katalog masih menunggu verifikasi unit Indonesia.
+5. Ketuk **Detail motor** di Beranda untuk melihat spesifikasi varian secara offline. Di **Servis**, tiap kartu menunjukkan interval otomatis dan bar progres saat patokannya sudah ada. Gunakan **Atur interval** untuk mengubah angka pada pekerjaan yang dipilih. **Pakai jadwal bawaan** tersedia jika interval sudah diubah. [Rujukan servis Aerox](SERVIS-AEROX.md)
+6. Di Odo yang terpasang pada Chrome Android dengan CloseWatcher, Back dari layar lain membuka Beranda. Dari Beranda, ikuti pesan **Tekan sekali lagi untuk keluar aplikasi**.
 
 ## Tes
 
@@ -39,6 +40,8 @@ npm run worker:check
 ```
 
 Tes browser membuka build produksi pada ukuran Android dan laptop. Server uji meniru pengalihan `/index.html` ke `/` di Cloudflare. Tes memeriksa pembukaan ulang dan akses offline setelah service worker aktif. Untuk memakai Chromium yang sudah terpasang atau menghasilkan PNG layar setiap pengujian, setel masing-masing variabel lingkungan `ODO_CHROMIUM` dan `ODO_SCREENSHOTS`.
+
+[Tangkapan layar Odo 0.1.4 dari build yang diuji](design/odo-0.1.4-aplikasi.pdf)
 
 ## Menyiapkan Cloudflare
 

@@ -1,10 +1,10 @@
 # Desain Odo
 
-**Status** — Pedoman tampilan versi 0.1.0. [Tangkapan layar aplikasi](design/odo-0.1.0-aplikasi.pdf) · [Mockup awal](design/odo-0.1.0-pratinjau.pdf)
+**Status** — Pedoman tampilan versi 0.1.4. [Tangkapan layar 0.1.4](design/odo-0.1.4-aplikasi.pdf) · [Pratinjau yang disetujui](design/odo-0.1.4-pratinjau.pdf)
 
 ## Identitas
 
-Tulis **Odo** dalam teks dan **odo** pada logotipe. Ikon berbentuk huruf **o** sebagai cincin grafit 3D dengan satu takik merah di bagian atas, terinspirasi penanda pada panel meter. Ikon tampil besar di layar pembuka dan sebagai penanda kecil di navigasi. Pertahankan siluet, lubang tengah, dan takik merah saat membuat versi ikon Android berukuran kecil. Siapkan varian ikon maskable dengan area aman sesuai bentuk peluncur Android. [Aset logo 3D](design/odo-logo-3d.png)
+Tulis **Odo** dalam teks, logotipe, dan layar pembuka. Ikon berbentuk huruf **o** sebagai cincin grafit 3D dengan satu takik merah di bagian atas, terinspirasi penanda pada panel meter. Ikon tampil besar di layar pembuka dan sebagai penanda kecil di navigasi. Pertahankan siluet, lubang tengah, dan takik merah saat membuat versi ikon Android berukuran kecil. Siapkan varian ikon maskable dengan area aman sesuai bentuk peluncur Android. [Aset logo 3D](design/odo-logo-3d.png)
 
 Gambar motor membantu memilih model. Pratinjau menggunakan [ilustrasi Aerox merah-hitam](design/aerox-ilustrasi.png). Spesifikasi dan interval servis mengikuti sumber pabrikan yang sesuai varian. Angka pada riwayat dan servis dalam pratinjau adalah data contoh.
 
@@ -47,8 +47,25 @@ Gunakan **Open Sans** dengan cadangan font sistem. Simpan font bersama aset bila
 
 Untuk estimasi bensin yang belum bisa dihitung, gunakan **Data bensin belum cukup**. Rekap pengisian menampilkan jarak, total liter, serta pasangan **L/km** dan **km/L**. Untuk pengingat, tampilkan status sebagai teks dengan warna sebagai penguat. Perubahan yang jatuh tempo muncul sebagai pesan singkat atau panel. Kesalahan ditampilkan di dekat isian. Nama menu serta pesan diterjemahkan ke Inggris dengan susunan yang sama.
 
+## Pratinjau versi 0.1.4
+
+| Bagian | Tampilan dan tindakan |
+| --- | --- |
+| **Koneksi** | Bulatan 11 px di sisi kanan atas. Hijau `#328059` berarti **Online** dan abu-abu `#77716D` berarti **Offline**. Nama status bisa dibaca pembaca layar dan ditampilkan saat pengguna menyentuh atau mengarahkan kursor ke bulatan. |
+| **Beranda** | **Catat KM** tetap menjadi tombol utama. **Detail motor** ada di sebelahnya pada kartu motor aktif. Di bawah ringkasan, kartu **Servis terdekat** menunjukkan progres jadwal yang paling dekat. |
+| **Detail motor** | Ilustrasi dan nama varian tampil di atas spesifikasi pada HP dan di samping spesifikasi pada laptop. Tampilkan kapasitas mesin, tangki, oli berkala, transmisi, ukuran ban, berat, dan tinggi jok sesuai data yang tersedia. Cantumkan nama sumber di bawah kartu. |
+| **Bar servis** | Motor kecil menghadap ke kanan dan berpindah ketika progres berubah. Lintasan merah menunjukkan bagian yang sudah ditempuh. Tampilkan sisa kilometer atau waktu serta patokan dan target. Angka dan label **Jatuh tempo** tetap terlihat ketika animasi dimatikan lewat preferensi perangkat. |
+| **Panduan servis** | Jika sumber memberi kisaran, tampilkan kisaran dan tindakan **Pakai rekomendasi**. Tunjukkan angka yang akan disimpan sebelum pengguna mengonfirmasi. Pekerjaan berdasarkan kondisi menampilkan panduan pemeriksaan. |
+| **Atur interval** | Cantumkan interval otomatis dan label bawaan atau pilihanmu pada kartu setiap pekerjaan. Buka formulir di dalam kartu yang dipilih dan tampilkan kembali nama pekerjaan. Sediakan tombol **Pakai jadwal bawaan** jika ada pengaturan pribadi. Kartu Ganti V-belt menjelaskan sumber batas kilometer dan usia. |
+| **Pengaturan** | Di kartu **Penyimpanan perangkat**, tampilkan **Bisa dipakai tanpa internet** ketika aset siap. |
+| **Back di Android** | Dari layar lain, Back membuka Beranda. Di Beranda, Back pertama menampilkan **Tekan sekali lagi untuk keluar aplikasi** di atas navigasi bawah selama dua detik. Back berikutnya dalam jendela itu diteruskan ke Android. |
+
+Pratinjau memakai data contoh. Motor yang berada di tengah bar menggambarkan progres **1.500 dari 3.000 km**. Tangkapan pratinjau statis memperlihatkan posisi akhirnya. Gerakan dan penanganan Back dinilai saat uji aplikasi.
+
 ## Pemeriksaan pratinjau
 
 Tangkapan layar aplikasi versi 0.1.0 diambil menggunakan Chromium pada ukuran HP 390 × 844 dan laptop 1280 × 860. Entri pada tangkapan layar adalah data contoh dari tes browser. Pilihan bahasa Inggris juga diuji dalam aplikasi.
+
+Tangkapan layar versi 0.1.4 memakai build produksi lokal pada ukuran yang sama. Beranda dan Servis memperlihatkan contoh siklus oli di 21.500 km. Back memperlihatkan pesan pada pengujian CloseWatcher di Chromium dengan mode Android terpasang yang diemulasikan.
 
 [Kebutuhan produk](PRD.md) · [Alur pengguna](ALUR.md) · [Spesifikasi teknis](SPEC.md)

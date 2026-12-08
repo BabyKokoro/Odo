@@ -8,6 +8,7 @@ export interface Profile {
 export interface Interval {
   km?: number;
   months?: number;
+  sourceRuleId?: string;
 }
 
 export interface Vehicle {
@@ -60,6 +61,5 @@ export interface Task {
   id: string;
   idName: string;
   enName: string;
-  interval?: Interval;
   conditional?: boolean;
 }

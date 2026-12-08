@@ -1,3 +1,4 @@
+import { modelFor } from './catalog.ts';
 import type { Entry, FuelPurchase, Interval, Locale, Task, Vehicle } from './types.ts';
 
 export function localDate(now = new Date()): string {
@@ -130,6 +131,11 @@ export interface ServiceStatus {
   dueMetres?: number;
   dueDate?: string;
   dueByKm: boolean;
+  progress?: {
+    basis: 'distance' | 'time';
+    fraction: number;
+    remaining: number;
+  };
 }
 
 const urgency: Record<ServiceState, number> = { due: 0, soon: 1, scheduled: 2, unknown: 3, unverified: 4, condition: 5 };
@@ -138,22 +144,39 @@ export function serviceStatuses(vehicle: Vehicle, entries: Entry[], tasks: Task[
   const timeline = ordered(entries.filter(entry => entry.vehicleId === vehicle.id));
   const initial = timeline.find(entry => entry.kind === 'initial');
   const current = odoEntries(timeline).at(-1)?.metres;
+  const rules = modelFor(vehicle.modelId)?.serviceRules;
   return tasks.map((task): ServiceStatus => {
-    const interval = vehicle.intervals[task.id] ?? task.interval;
-    const base = { task, interval, dueByKm: false };
-    if (task.conditional) return { ...base, status: 'condition' };
-    if (!interval) return { ...base, status: 'unverified' };
     const done = timeline.findLast(entry => entry.kind === 'service' && entry.tasks?.includes(task.id));
     const baseline = timeline.findLast(entry => entry.kind === 'baseline' && entry.tasks?.includes(task.id));
     const anchor = done ?? baseline ?? (vehicle.factoryNew ? initial : undefined);
+    const rule = rules?.[task.id];
+    const first = !done && !baseline && anchor?.metres != null && rule?.first?.km
+      && anchor.metres <= rule.first.km * 1000 ? rule.first : undefined;
+    const saved = vehicle.intervals[task.id];
+    const interval = saved ?? first ?? rule?.repeat;
+    const base = { task, interval, dueByKm:false };
+    if (task.conditional) return { ...base, status:'condition' };
+    if (!interval) return { ...base, status:'unverified' };
     if (!anchor) return { ...base, status: 'unknown' };
-    const dueMetres = interval.km && anchor.metres !== null ? anchor.metres + interval.km * 1000 : undefined;
+    const dueMetres = interval.km && anchor.metres !== null
+      ? (first && !saved ? 0 : anchor.metres) + interval.km * 1000 : undefined;
     const dueDate = interval.months && anchor.date ? addMonths(anchor.date, interval.months) : undefined;
     if (!dueDate && dueMetres === undefined) return { ...base, anchor, status: 'unknown' };
     const dueByKm = dueMetres !== undefined && current != null && current >= dueMetres;
     const days = dueDate ? (Date.parse(dueDate) - Date.parse(today)) / 86400000 : Infinity;
     const metresLeft = dueMetres !== undefined && current != null ? dueMetres - current : Infinity;
     const status = dueByKm || days <= 0 ? 'due' : days <= 7 || metresLeft <= 300000 ? 'soon' : 'scheduled';
-    return { task, interval, status, dueByKm, anchor, dueDate, dueMetres };
+    let progress: ServiceStatus['progress'];
+    if (dueMetres !== undefined && anchor.metres !== null && Number.isFinite(metresLeft)) {
+      progress = progressValue('distance', metresLeft, dueMetres - anchor.metres);
+    } else if (dueDate && anchor.date) {
+      progress = progressValue('time', days, (Date.parse(dueDate) - Date.parse(anchor.date)) / 86400000);
+    }
+    return { task, interval, status, dueByKm, anchor, dueDate, dueMetres, progress };
   }).sort((a, b) => urgency[a.status] - urgency[b.status]);
+}
+
+function progressValue(basis: 'distance' | 'time', remaining: number, total: number): NonNullable<ServiceStatus['progress']> {
+  const fraction = total > 0 ? Math.max(0, Math.min(1, 1 - remaining / total)) : 1;
+  return {basis, fraction, remaining:Math.max(0,remaining)};
 }

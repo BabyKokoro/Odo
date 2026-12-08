@@ -1,6 +1,6 @@
 # Model data dan diagram relasi aplikasi pencatatan motor
 
-**Status** — Dasar model data versi 0.1.0. [Kebutuhan produk](PRD.md) · [Spesifikasi teknis](SPEC.md)
+**Status** — Model data hingga versi 0.1.4. [Kebutuhan produk](PRD.md) · [Spesifikasi teknis](SPEC.md)
 
 ## Catatan lokal dan katalog
 
@@ -10,8 +10,11 @@ Diagram ini menunjukkan relasi yang dipakai aplikasi. Profil, motor, dan catatan
 erDiagram
     LOCAL_PROFILE ||--o{ VEHICLE : owns
     CATALOG_MODEL ||--o{ VEHICLE : identifies
-    CATALOG_MODEL ||--o{ SERVICE_TASK : defines
+    CATALOG_MODEL ||--o{ SERVICE_RULE : defines
     SERVICE_TASK ||--o{ SERVICE_RULE : schedules
+    VEHICLE ||--o{ VEHICLE_INTERVAL : uses
+    SERVICE_TASK ||--o{ VEHICLE_INTERVAL : customizes
+    SERVICE_RULE o|--o{ VEHICLE_INTERVAL : suggests
     VEHICLE ||--o{ VEHICLE_EVENT : records
     VEHICLE_EVENT ||--o| REFUEL : describes
     FUEL_TYPE ||--o{ REFUEL : classifies
@@ -70,12 +73,12 @@ erDiagram
     }
     SERVICE_TASK {
         string id PK
-        string model_id FK
         string component_label_key
         string action_label_key
     }
     SERVICE_RULE {
         string id PK
+        string model_id FK
         string service_task_id FK
         string basis
         int threshold_km "Opsional"
@@ -84,6 +87,13 @@ erDiagram
         int repeat_months "Opsional untuk pola pabrikan"
         string source_url
         string source_section
+    }
+    VEHICLE_INTERVAL {
+        string vehicle_id PK, FK
+        string service_task_id PK, FK
+        int km "Opsional"
+        int months "Opsional"
+        string source_rule_id FK "Opsional untuk rekomendasi"
     }
     SERVICE_ITEM {
         string vehicle_event_id PK, FK
@@ -106,6 +116,7 @@ erDiagram
 - Harga per liter, nominal, dan volume pada `REFUEL` disimpan bersama saat transaksi dibuat. Riwayat mempertahankan angka itu ketika harga awal pada `FUEL_TYPE` berubah. Jenis masukan menyatakan angka asli pilihan pengguna.
 - Rekap konsumsi dihitung dari pengisian penuh yang berurutan per motor. Ringkasan periode menggunakan ID `REFUEL` penutup sebagai identitas tampilan dan dihitung ulang dari transaksi asli saat riwayat berubah.
 - Dasar jadwal `SERVICE_RULE` berasal dari panduan resmi dan bisa berupa tonggak awal, tonggak tetap dari pabrikan yang dapat berulang, interval sejak servis terakhir, atau pemeriksaan berdasarkan kondisi. Aturan terjadwal harus punya ambang kilometer atau bulan. Untuk aturan bersyarat tanpa kedua ambang, aplikasi menampilkan panduan tindakan tanpa menentukan jatuh tempo.
+- Implementasi menyimpan `VEHICLE_INTERVAL` sebagai objek `Vehicle.intervals` di IndexedDB, dengan kunci ID pekerjaan, dan memakai `sourceRuleId` saat pengguna memilih rekomendasi. Interval yang sudah tersimpan mendapat prioritas atas katalog. Tanggal jatuh tempo dan progres dihitung dari peristiwa serta interval tersebut.
 - Indeks utama untuk catatan memakai motor, tanggal, dan waktu. Untuk riwayat servis, indeks tambahan memakai ID pekerjaan. Simpan versi skema IndexedDB dan versi katalog secara terpisah. ID model dan pekerjaan yang masih dirujuk catatan lama tetap bisa dibaca setelah pembaruan. Jarak, konsumsi, sisa jarak, dan status servis dihitung dari catatan dan aturan sumbernya.
 - Saat notifikasi diaktifkan, `PUSH_SYNC` menyimpan identitas dan kredensial instalasi untuk mengirim pembaruan. Aplikasi dapat membangun ulang daftar jadwal dari catatan saat perlu mengirim ulang revisi. Kredensial tetap berada di perangkat dan hash pembandingnya disimpan di layanan.
 
