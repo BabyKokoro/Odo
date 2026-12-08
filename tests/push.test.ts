@@ -93,3 +93,28 @@ test('pengiriman gagal dicoba lagi dan langganan kedaluwarsa dihapus',async()=>{
   assert.equal((db.prepare('select count(*) as n from reminders').get()!).n,0);
   db.close();
 });
+
+test('Worker mengirim pengingat dengan format Web Push standar',async({mock})=>{
+  const {db,env}=environment();
+  const vapid=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const receiver=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  env.VAPID_PUBLIC_KEY=Buffer.from(await crypto.subtle.exportKey('raw',vapid.publicKey)).toString('base64url');
+  env.VAPID_PRIVATE_KEY=(await crypto.subtle.exportKey('jwk',vapid.privateKey)).d;
+  const sub={endpoint:validEndpoint,keys:{
+    auth:Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url'),
+    p256dh:Buffer.from(await crypto.subtle.exportKey('raw',receiver.publicKey)).toString('base64url'),
+  }};
+  assert.equal((await sync(env,1,[job],secret,sub)).status,200);
+
+  const send=mock.method(globalThis,'fetch',async(_url:RequestInfo | URL,_request?:RequestInit)=>new Response(null,{status:201}));
+  const now=Date.now();
+  await worker.scheduled(undefined,env);
+  assert.equal(send.mock.callCount(),1);
+  const [endpoint,request]=send.mock.calls[0].arguments;
+  assert.equal(endpoint,validEndpoint);
+  const headers=new Headers(request?.headers);
+  assert.equal(headers.get('content-encoding'),'aes128gcm');
+  assert.match(headers.get('authorization') ?? '',/^vapid t=[\w.-]+,\s*k=[\w-]+$/i);
+  assert.ok(Number(db.prepare('SELECT sent_at FROM reminders').get()?.sent_at)>=now);
+  db.close();
+});

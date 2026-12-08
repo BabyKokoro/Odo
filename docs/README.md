@@ -1,4 +1,4 @@
-# Odo 0.1.1
+# Odo 0.1.2
 
 Odo adalah PWA pribadi untuk mencatat kilometer, pengisian bensin, dan servis beberapa motor. Indonesia menjadi bahasa awal. Bahasa Inggris bisa dipilih di Pengaturan. Setelah persiapan pertama, catatan bisa dipakai offline dan tersimpan di IndexedDB perangkat.
 
@@ -53,6 +53,8 @@ Cloudflare memakai blok `previews` untuk menguji pull request. Pratinjau menyedi
 5. Buka URL HTTPS pada Chrome Android, pasang Odo, lalu aktifkan notifikasi melalui **Pengaturan**. Verifikasi bahwa jadwal yang dikirim sudah diterima dan satu notifikasi uji muncul saat aplikasi ditutup.
 
 Konfigurasi penjadwalan Worker mengecek antrean setiap lima menit. Perubahan saat offline dikirim setelah aplikasi aktif dan terhubung. Hapus data situs hanya jika kamu siap kehilangan catatan lokal. Sinkronisasi dan pemulihan antarperangkat direncanakan untuk 0.2.0.
+
+Untuk menelusuri kegagalan push, buka tab **Observability** pada Worker dan cari `odo_push_delivery_failed` di log. Log mencatat status HTTP dari penyedia dan nomor percobaan. Status `null` menunjukkan masalah saat menyiapkan atau mengirim permintaan tanpa respons HTTP. Worker berhenti setelah delapan percobaan gagal. Gunakan jadwal baru pada motor uji untuk memeriksa pengiriman setelah perbaikan.
 
 ## Isi repositori
 

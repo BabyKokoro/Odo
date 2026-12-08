@@ -167,9 +167,12 @@ export async function processDue(env:Env, now=Date.now(), deliver=sendWebPush) {
       +' AND next_attempt<=? AND sent_at IS NULL RETURNING id',
     ).bind(lease,job.installation_id,job.id,now,now,now).first<{id:string}>();
     if (!claimed) continue;
-    let status=503;
-    try { status=await deliver(env,job); } catch { /* Retry provider failures on the next scheduled sweep. */ }
-    if (status>=200 && status<300) {
+    let status: number | undefined;
+    try { status=await deliver(env,job); } catch { /* Count a failed attempt when no provider response is received. */ }
+    if (status === undefined || status >= 400) {
+      console.warn('odo_push_delivery_failed', { status: status ?? null, attempt: job.attempts + 1 });
+    }
+    if (status!==undefined && status>=200 && status<300) {
       await db.prepare('UPDATE reminders SET sent_at=?,locked_until=0 WHERE installation_id=? AND id=? AND locked_until=?')
         .bind(now,job.installation_id,job.id,lease).run();
     } else if (status===404 || status===410) {

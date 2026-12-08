@@ -1,5 +1,10 @@
 # Riwayat versi Odo
 
+## 0.1.2
+
+- Kirim pengingat dengan enkripsi `aes128gcm` dan autentikasi VAPID standar.
+- Catat status kegagalan pengiriman dan nomor percobaan di log Worker tanpa menyertakan data langganan atau kunci.
+
 ## 0.1.1
 
 - Perbaiki `ERR_FAILED` saat membuka ulang Odo yang dipasang dari Cloudflare. Halaman utama dilayani dari alamat `/` agar browser bisa membukanya setelah pemasangan dan saat offline.
