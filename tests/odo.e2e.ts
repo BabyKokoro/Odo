@@ -18,10 +18,23 @@ for (const [device, viewport] of Object.entries({
   android:{width:390,height:844}, laptop:{width:1280,height:860},
 })) {
   test.describe(device,()=>{
-    test.use({viewport});
+    test.use({viewport,permissions:['notifications']});
     test(device+' records service and fuel and keeps local records offline',async({page,context})=>{
     const jsErrors:string[]=[];
+    let jobs:{task:string;due:number}[]=[];
     page.on('pageerror',error=>jsErrors.push(error.message));
+    await page.route('**/api/push/config',route=>route.fulfill({json:{publicKey:'B'+'a'.repeat(86)}}));
+    await page.route('**/api/push/installations/*',route=>{
+      const data=route.request().postDataJSON();
+      jobs=data.jobs;
+      return route.fulfill({json:{revision:data.revision}});
+    });
+    await page.addInitScript(()=>{
+      Object.defineProperty(PushManager.prototype,'getSubscription',{value:async()=>({toJSON:()=>({
+        endpoint:'https://fcm.googleapis.com/fcm/send/browser-test',
+        keys:{auth:'a'.repeat(22),p256dh:'b'.repeat(87)},
+      })})});
+    });
     await page.clock.install({time:new Date('2026-12-03T10:00:00+07:00')});
     if (process.env.ODO_SCREENSHOTS) {
       let load!: () => void;
@@ -51,11 +64,15 @@ for (const [device, viewport] of Object.entries({
     await page.reload();
     await expect(page.getByRole('heading',{name:'Beranda'})).toBeVisible();
     await expect(page.locator('.hero .reading')).toContainText('20.000');
+    await expect(page.getByRole('button',{name:'Online',exact:true})).toBeVisible();
     await expect(page.getByText('Waktunya ganti oli mesin!')).toHaveCount(0);
     await screenshot(page,device,'beranda');
 
+    await navigate(page,'settings');
+    await page.getByRole('button',{name:'Aktifkan notifikasi',exact:true}).click();
+    await expect(page.getByText('Notifikasi aktif.',{exact:true})).toBeVisible();
     await navigate(page,'service');
-    const oil=page.locator('.list-row').filter({hasText:'Ganti oli mesin'});
+    const oil=page.locator('.service-task').filter({hasText:'Ganti oli mesin'});
     await expect(oil.getByText('Riwayat belum diketahui',{exact:true}).first()).toBeVisible();
     await page.getByRole('button',{name:'Catat servis'}).click();
     const form=page.locator('form[data-form=service]');
@@ -65,12 +82,31 @@ for (const [device, viewport] of Object.entries({
     await form.getByRole('button',{name:'Simpan servis'}).click();
     await expect(oil.getByText('Terjadwal',{exact:true})).toBeVisible();
 
+    const gear=page.locator('.service-task').filter({hasText:'Ganti oli gardan'});
+    await gear.getByText('Pakai rekomendasi',{exact:true}).click();
+    await expect(gear.getByLabel('Interval yang akan disimpan')).toHaveValue('8000');
+    await screenshot(page,device,'pilih-rekomendasi');
+    await gear.getByRole('button',{name:'Simpan rekomendasi'}).click();
+    await expect(gear.getByRole('link',{name:'Panduan umum Yamaha'})).toBeVisible();
+
+    await navigate(page,'odometer');
+    await page.locator('input[name=odo]').fill('21.500');
+    await page.getByRole('button',{name:'Simpan KM'}).click();
+    await expect(page.getByRole('progressbar',{name:'Ganti oli mesin'})).toHaveAttribute('aria-valuenow','50');
+    await expect(page.getByText('Sisa 1.500 km',{exact:false})).toBeVisible();
+    await screenshot(page,device,'beranda-progres');
+    await navigate(page,'service');
+    await expect(oil.getByRole('progressbar')).toHaveAttribute('aria-valuenow','50');
+    await screenshot(page,device,'servis-progres');
+
     await navigate(page,'odometer');
     await expect(page.getByRole('heading',{name:'Catat KM'})).toBeVisible();
     await page.locator('input[name=odo]').fill('23.000');
     await screenshot(page,device,'catat-km');
     await page.getByRole('button',{name:'Simpan KM'}).click();
     await expect(page.getByRole('heading',{name:'Waktunya ganti oli mesin!'})).toBeVisible();
+    const now=await page.evaluate(()=>Date.now());
+    await expect.poll(()=>jobs.find(job=>job.task==='oil')?.due ?? Infinity).toBeLessThanOrEqual(now);
     await screenshot(page,device,'km-tersimpan');
     await navigate(page,'service');
     await expect(page.getByRole('button',{name:'Sudah dikerjakan'})).toBeVisible();
@@ -107,16 +143,27 @@ for (const [device, viewport] of Object.entries({
     await expect(page.locator('.hero .reading')).toContainText('23.250');
     await page.reload();
     await expect(page.locator('.hero .reading')).toContainText('23.250');
+    await expect(page.getByRole('button',{name:'Offline',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Detail motor'}).click();
+    await expect(page.getByRole('heading',{name:'Detail motor'})).toBeVisible();
+    await expect(page.getByText('110/80-14',{exact:true})).toBeVisible();
+    await expect(page.getByText('122 kg',{exact:true})).toBeVisible();
+    await screenshot(page,device,'detail-motor-offline');
+    await page.getByRole('button',{name:'Kembali',exact:true}).click();
     await page.getByRole('button',{name:'Ganti motor'}).click();
     await page.getByRole('button',{name:'Tambah motor'}).click();
     await page.locator('input[name=label]').fill('Aerox Baru');
+    await page.locator('select[name=model]').selectOption('aerox-connected-abs');
     await page.locator('input[name=odo]').fill('0');
     await page.locator('select[name=condition]').selectOption('new');
     await page.getByRole('button',{name:'Simpan motor'}).click();
     await expect(page.locator('.hero .reading')).toContainText('0');
+    await page.getByRole('button',{name:'Detail motor'}).click();
+    await expect(page.getByText('125 kg',{exact:true})).toBeVisible();
     await navigate(page,'service');
-    await expect(page.locator('.list-row').filter({hasText:'Ganti oli mesin'}).getByText('Terjadwal',{exact:true})).toBeVisible();
+    await expect(page.locator('.service-task').filter({hasText:'Ganti oli mesin'}).getByText('Terjadwal',{exact:true})).toBeVisible();
     await navigate(page,'settings');
+    await expect(page.getByText('Bisa dipakai tanpa internet',{exact:true})).toBeVisible();
     await screenshot(page,device,'pengaturan');
     await page.locator('select[name=locale]').selectOption('en');
     await page.getByRole('button',{name:'Simpan bahasa'}).click();
@@ -129,3 +176,49 @@ for (const [device, viewport] of Object.entries({
   });
   });
 }
+
+test('Odo membaca interval lama dan menangani Back di mode Android terpasang',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{
+    const original=window.matchMedia.bind(window);
+    window.matchMedia=query=>query==='(display-mode: standalone)'
+      ? new Proxy(original(query),{get(target,key){return key==='matches' ? true : Reflect.get(target,key,target);}})
+      : original(query);
+    Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (Linux; Android 15)'});
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading',{name:'Nama panggilan'})).toBeVisible();
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const request=indexedDB.open('odo',1);
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result;
+      const transaction=db.transaction('local','readwrite');
+      transaction.objectStore('local').put({
+        locale:'id',
+        profile:{name:'Ari',activeVehicleId:'old-vehicle'},
+        vehicles:[{id:'old-vehicle',modelId:'aerox-connected',label:'Aerox Lama',factoryNew:false,intervals:{oil:{km:2500}}}],
+        entries:[{id:'old-service',vehicleId:'old-vehicle',kind:'service',metres:20000000,date:'2026-11-20',time:'09:00:00',createdAt:1,tasks:['oil']}],
+      },'state');
+      transaction.oncomplete=()=>{db.close();resolve();};
+      transaction.onabort=()=>{db.close();reject(transaction.error);};
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Beranda'})).toBeVisible();
+  await expect(page.getByText('22.500 km',{exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Bensin',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Bensin',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Servis',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Servis',exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading',{name:'Beranda'})).toBeVisible();
+  await page.clock.install();
+  await page.keyboard.press('Escape');
+  const exit=page.getByText('Tekan sekali lagi untuk keluar aplikasi',{exact:true});
+  await expect(exit).toBeVisible();
+  await screenshot(page,'android','back');
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(2001);
+  await expect(exit).toBeHidden();
+});

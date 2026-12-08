@@ -1,20 +1,30 @@
 import './style.css';
-import { fuelTypes, modelFor, tasks } from './catalog.ts';
+import { fuelTypes, gearOilGuidance, modelFor, tasks } from './catalog.ts';
 import { convertFuel, localDate, localTime, odoEntries, odometerIsConsistent, parsedNumber, positiveInteger, serviceStatuses, validDate } from './domain.ts';
 import { disablePush, enablePush, preparePush, pushView, refreshPush } from './push.ts';
+import { androidBack } from './navigation.ts';
 import { readState, updateState } from './store.ts';
 import type { Entry, FuelPurchase, Interval, Locale, State, Vehicle } from './types.ts';
 import { renderView, taskLabel, tr } from './ui.ts';
 import type { Route } from './ui.ts';
 
 const container = document.querySelector<HTMLElement>('#app')!;
-const routes = new Set<Route>(['home','garage','vehicle','odometer','fuel','recap','service','visit','settings']);
+const routes = new Set<Route>(['home','garage','vehicle','detail','odometer','fuel','recap','service','visit','settings']);
 let state: State;
 let notice = '';
 let noticePath = '';
 let modelId = 'aerox-connected';
 let offlineReady = false;
 let lastDate = localDate();
+const lastProgress = new Map<string,number>();
+const back = androidBack(
+  () => currentRoute().route==='home',
+  () => go('home'),
+  visible => {
+    const toast=container.querySelector<HTMLElement>('[data-exit-toast]');
+    if (toast) toast.hidden=!visible;
+  },
+);
 
 function currentRoute() {
   const [next, search = ''] = location.hash.slice(1).split(':');
@@ -35,19 +45,45 @@ function repaint(focus = false) {
     ...currentRoute(), state, offlineReady, online:navigator.onLine,
     notice: location.hash.slice(1) === noticePath ? notice : '', modelId, push:pushView(state),
   });
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const track of container.querySelectorAll<HTMLElement>('[data-progress-key]')) {
+    const key=track.dataset.progressKey!;
+    const progress=Number(track.dataset.progress);
+    const previous=lastProgress.get(key);
+    if (!reducedMotion && previous!==undefined && previous!==progress) {
+      track.animate([
+        {'--service-progress':previous+'%'},
+        {'--service-progress':progress+'%'},
+      ],{duration:300,easing:'ease-out'});
+    }
+    lastProgress.set(key,progress);
+  }
   if (focus) container.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});
 }
 
 function updateNetworkStatus() {
-  container.querySelectorAll<HTMLElement>('[data-network-status]').forEach(node => {
-    node.textContent = !navigator.onLine ? 'Offline' : offlineReady
-      ? t('Siap offline','Offline ready') : t('Menyiapkan offline','Preparing offline access');
-  });
+  const label=navigator.onLine ? 'Online' : 'Offline';
+  for (const node of container.querySelectorAll<HTMLElement>('[data-connection]')) {
+    node.classList.toggle('is-offline',!navigator.onLine);
+    node.setAttribute('aria-label',label);
+    node.querySelector('span')!.textContent=label;
+  }
+  const offline=container.querySelector<HTMLElement>('[data-offline-status]');
+  if (offline) offline.textContent=offlineReady
+    ? t('Bisa dipakai tanpa internet','Available without internet')
+    : t('Menyiapkan akses tanpa internet','Preparing offline access');
 }
 
 function go(path: string, message = '') {
   notice = message;
   noticePath = path;
+  if (back.enabled) {
+    history.replaceState(history.state,'','#' + path);
+    repaint(true);
+    back.reset(!!activeVehicle());
+    window.scrollTo(0,0);
+    return;
+  }
   if (location.hash === '#' + path) repaint(true);
   else location.hash = path;
 }
@@ -177,6 +213,21 @@ async function submit(form: HTMLFormElement) {
       refresh=true;
       break;
     }
+    case 'recommendation': {
+      const vehicle=activeVehicle();
+      const km=Number(val(data,'km'));
+      if (!vehicle || !modelFor(vehicle.modelId) || !gearOilGuidance.choices.includes(km)) {
+        failure('Pilih interval yang tersedia.','Choose one of the available intervals.');
+      }
+      state=await updateState(draft=>{
+        const target=draft.vehicles.find(value=>value.id===vehicle.id)!;
+        target.intervals['gear-oil'] ??= {km,sourceRuleId:gearOilGuidance.id};
+      });
+      message=t('Interval tersimpan.','Interval saved.');
+      follow='service';
+      refresh=true;
+      break;
+    }
     case 'odometer':
     case 'fuel':
     case 'service':
@@ -295,8 +346,17 @@ function wire() {
     });
   });
   container.addEventListener('click',event=>{
-    const target=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
-    if (!target || target.disabled) return;
+    const element=event.target as HTMLElement;
+    const target=element.closest<HTMLButtonElement>('[data-action]');
+    if (!target) {
+      const link=element.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (back.enabled && link && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        go(link.hash.slice(1));
+      }
+      return;
+    }
+    if (target.disabled) return;
     target.disabled=true;
     void runAction(target.dataset.action!).catch(error=>report(error)).finally(()=>{target.disabled=false;});
   });
@@ -336,6 +396,7 @@ function wire() {
   });
   window.addEventListener('hashchange',()=>{
     repaint(true);
+    back.reset(!!activeVehicle());
     window.scrollTo(0,0);
   });
   for (const name of ['online','offline']) window.addEventListener(name,()=>{
@@ -356,6 +417,7 @@ function wire() {
       void readState().then(latest=>{
         state=latest;
         if (!container.querySelector('form')) repaint();
+        back.reset(!!activeVehicle());
         requestPushUpdate();
       });
     }
@@ -369,6 +431,7 @@ async function start() {
     if (progress) progress.value=100;
     wire();
     repaint();
+    back.reset(!!activeVehicle());
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       navigator.serviceWorker.addEventListener('message',event=>{
         if (event.data?.kind==='odo-offline-ready') {

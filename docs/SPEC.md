@@ -1,6 +1,6 @@
 # Spesifikasi teknis PWA pencatatan motor
 
-**Status** — Dasar teknis versi 0.1.0 dengan Android sebagai perangkat uji utama. [Kebutuhan produk](PRD.md) · [Alur](ALUR.md) · [Model data](ERD.md)
+**Status** — Spesifikasi teknis hingga versi 0.1.4 dengan Android sebagai perangkat uji utama. [Kebutuhan produk](PRD.md) · [Alur](ALUR.md) · [Model data](ERD.md)
 
 ## Arsitektur dan struktur kode
 
@@ -15,6 +15,7 @@
 | `src/ui.ts` | Layar pembukaan, profil, katalog dan pemilih motor, beranda, formulir, riwayat, dan pengaturan. |
 | `src/domain.ts` | Validasi data, hitung jarak, konversi bensin, estimasi sisa jarak, dan jadwal servis. Perhitungannya bisa diuji tanpa browser. |
 | `src/store.ts` dan `src/push.ts` | Transaksi IndexedDB, migrasi data lokal, dan persiapan pembaruan jadwal notifikasi. |
+| `src/navigation.ts` | Penanganan Back menggunakan CloseWatcher pada PWA Chrome Android yang mendukungnya. |
 | `src/catalog.ts` dan teks berbahasa Indonesia/Inggris di `src/ui.ts` | Katalog bersumber, harga awal yang dapat diperbarui, dan teks antarmuka dua bahasa. |
 | `scripts/service-worker.js` dan `scripts/precache.mjs` | Penyimpanan aset offline, pembaruan cache, penerimaan push, dan pembukaan layar servis dari notifikasi. |
 | `worker/` | Endpoint pendaftaran dan pembaruan jadwal, akses D1, dan pengiriman terjadwal. |
@@ -47,9 +48,16 @@ Jarak dihitung dari selisih catatan odometer yang berurutan. Catatan susulan mem
 ## Katalog dan sumber Aerox
 
 - Yamaha Indonesia mengonfirmasi nama **All New Aerox 155 Connected** dan kapasitas tangki **5,5 liter** untuk keluarga model ini. Rilis November 2022 mencantumkan warna **Metallic Red** untuk varian standar. Warna merah-hitam membantu identifikasi, sementara varian dan tahun unit tetap dicocokkan dengan buku atau informasi motornya. [Spesifikasi Yamaha Indonesia](https://www.yamaha-motor.co.id/product/all-new-aerox155-connected/) · [Rilis warna Yamaha](https://www.yamaha-motor.co.id/archives/news/product/2022/11/yamaha-all-new-aerox-155-connected-version-tampil-semakin-sporty-dengan-warna-dan-grafis-baru/)
-- Kelompok perawatan yang akan dicocokkan mencakup oli mesin dan gardan, filter udara, busi, CVT dan V-belt, rem, serta cairan pendingin. Manual resmi Yamaha untuk GDR155/GDR155-A pasar Thailand, bab 10, bisa dipakai untuk mengenali struktur tabel. Untuk mengisi angka interval di katalog, pakai buku servis atau buku pemilik unit Indonesia yang sesuai varian. Yamaha Indonesia juga menyediakan informasi itu lewat My Yamaha Motor. [Manual Yamaha Thailand](https://www.yamaha-motor.co.th/docs/default-document-library/bbr-f8199-e0-all-new-aerox.pdf?Status=Master) · [Informasi servis Yamaha Indonesia](https://www.yamaha-motor.co.id/service/) · [My Yamaha Motor](https://www.yamaha-motor.co.id/yamaha-apps/)
+- Katalog memakai buku pemilik Bahasa Indonesia BBP-F8199-B0 yang tercantum untuk Connected GDR155 dan Connected ABS GDR155-A tahun 2023 di pustaka Yamaha. Simpan spesifikasi dan aturan bersama paket aplikasi agar tersedia offline. [Pustaka Yamaha Indonesia](https://library.ymcapps.net/library/om/app/index.html?baseCode=6548&langId=07) · [Buku pemilik 2023](https://library.ymcapps.net/library/om/contents/pdf/10/BBP-F8199-B0_07.pdf)
 - Setiap jadwal mencatat sumber dan halaman atau bagian rujukan. Katalog menyimpan ID model tetap, data teknis, dan referensi gambar lokal dengan izin penggunaan yang sesuai. Harga awal bensin dicatat beserta wilayah dan tanggal berlakunya saat data itu tersedia.
-- [Rujukan servis Aerox](SERVIS-AEROX.md) mencatat hasil riset publik dan membedakan rekomendasi umum, manual pasar lain, serta aturan yang masih perlu dicocokkan dengan tabel unit Indonesia. Preset oli mesin 3.000 km atau tiga bulan memakai jadwal contoh yang sesuai rentang panduan umum Aerox dari Yamaha Indonesia. Tampilkan sumbernya di aplikasi. Jadwal pabrikan spesifik menunggu konfirmasi buku unit. Pengguna bisa mengisi ambang tiap pekerjaan dari buku unit melalui **Atur interval**.
+- Interval tersimpan di `Vehicle.intervals` memiliki prioritas. Simpan interval yang dipilih dari saran Yamaha dengan `sourceRuleId` opsional. Pengaturan manual lama langsung terbaca dari catatan `state` yang sama. Interval bawaan dibaca dari katalog saat perhitungan. [Rujukan servis Aerox](SERVIS-AEROX.md)
+- Untuk motor baru dengan patokan awal pada atau di bawah tonggak pertama, pakai ambang odometer pertama sebagai jarak total dan tanggal awal sebagai dasar bulan. Setelah servis dicatat, gunakan interval berulang dari patokan servis. Jadwal oli berulang memakai 3.000 km dari buku pemilik dan 3 bulan dari rentang panduan Yamaha Indonesia.
+- Hitung persentase progres dari jarak atau hari yang sudah berlalu dibagi panjang siklus dan batasi ke 0–100%. Pakai progres waktu saat ambang kilometer belum bisa dihitung. Jika salah satu batas tercapai, status jatuh tempo ditampilkan walaupun bar jarak masih menunjukkan jarak yang sebenarnya. Beranda, daftar servis, dan pekerjaan Web Push memakai hasil `serviceStatuses`.
+
+## Koneksi dan Back
+
+- Gunakan status koneksi browser untuk indikator hijau atau abu-abu. Kesiapan offline ditampilkan setelah service worker aktif dan cache siap. Detail motor, gambar, dan katalog dibundel agar terbuka dari cache.
+- Pada Android dalam mode `standalone` dengan CloseWatcher, navigasi di dalam Odo mengganti hash aktif. Back dari layar selain Beranda membuka Beranda. Back dari Beranda menutup CloseWatcher selama dua detik dan menampilkan pesan. Dalam jendela itu Chrome atau Android memproses Back berikutnya. Setelah dua detik, CloseWatcher diaktifkan kembali. Browser lain memakai navigasi web standar.
 
 ## Web Push dan keamanan
 
@@ -63,4 +71,5 @@ Jarak dihitung dari selisih catatan odometer yang berurutan. Catatan susulan mem
 
 - Tes unit untuk catatan susulan dan odometer di luar urutan, pembulatan rupiah/liter, dua periode penuh berurutan dengan isi sebagian, perubahan perekap setelah koreksi, serta ambang servis yang dicapai atau dilompati, tanggal yang mendahului kilometer, serta perbedaan patokan motor baru dan lama. Uji bahwa konfirmasi mengubah hanya pekerjaan yang dipilih.
 - Tes browser untuk penyiapan pertama, dua motor yang catatannya terpisah, penyimpanan setelah aplikasi dibuka ulang tanpa internet, dan perpindahan bahasa Indonesia–Inggris. Uji juga pembaruan versi aplikasi tanpa kehilangan catatan IndexedDB.
+- Cek 50% pada 21.500 km dari siklus 20.000–23.000 km, jatuh tempo karena tanggal, rekomendasi yang dikonfirmasi sekali, detail kedua varian saat offline, dan Back ke Beranda dengan CloseWatcher. Tes browser mengemulasikan mode PWA Android. Uji penutupan dengan tombol sistem pada perangkat Android fisik setelah penerbitan.
 - Tes layanan dengan jam uji untuk revisi yang terlambat tiba, jadwal yang dibatalkan, percobaan kirim ulang, dan penolakan pembaruan dari instalasi lain. Verifikasi di Android bahwa notifikasi yang sudah dijadwalkan diterima ketika PWA ditutup. Uji izin ditolak dan perubahan yang dicatat offline lalu terkirim setelah terhubung.

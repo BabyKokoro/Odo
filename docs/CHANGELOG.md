@@ -1,5 +1,13 @@
 # Riwayat versi Odo
 
+## 0.1.4
+
+- Tampilkan nama **Odo**, bulatan koneksi di header, dan status penggunaan offline di Pengaturan.
+- Buka Detail motor dari Beranda, dengan spesifikasi offline Aerox Connected Standard dan ABS.
+- Isi interval servis dari buku pemilik Yamaha Indonesia. Simpan rekomendasi yang dikonfirmasi serta interval manual per motor.
+- Tampilkan progres servis dan sisa kilometer atau hari. Motor kecil berpindah ketika progres berubah.
+- Arahkan Back ke Beranda dan tampilkan pesan Back dua kali pada PWA Chrome Android yang mendukung CloseWatcher.
+
 ## 0.1.3
 
 - Perbaiki pengiriman Web Push di runtime Cloudflare Workers. Respons pengalihan dicatat sebagai kegagalan pengiriman.

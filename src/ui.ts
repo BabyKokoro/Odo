@@ -1,4 +1,4 @@
-import { fuelTypes, models, modelFor, tasks, yamahaAerox, yamahaOil, yamahaService } from './catalog.ts';
+import { fuelTypes, gearOilGuidance, models, modelFor, tasks, yamahaAerox, yamahaAeroxManual, yamahaOil } from './catalog.ts';
 import { fuelHistory, localDate, odoEntries, remainingKm, serviceStatuses } from './domain.ts';
 import type { ServiceStatus, ServiceState } from './domain.ts';
 import type { Entry, Locale, State, Vehicle } from './types.ts';
@@ -25,7 +25,7 @@ function button(text: string, action?: string, kind = 'primary', symbol?: keyof 
   return `<button type="${action ? 'button' : 'submit'}" ${action ? `data-action="${escape(action)}"` : ''} class="${kind}">${symbol ? icon(symbol,18) : ''}${escape(text)}</button>`;
 }
 
-const logo = '<div class="brand"><img src="/images/odo.webp" alt="" width="44" height="44"><span>odo</span></div>';
+const logo = '<div class="brand"><img src="/images/odo.webp" alt="" width="44" height="44"><span>Odo</span></div>';
 const alert = '<div role="alert" class="form-alert" data-form-error></div>';
 const card = (title: string, body: string, style = '') =>
   `<section class="card ${style}">${title ? `<h2>${escape(title)}</h2>` : ''}${body}</section>`;
@@ -50,7 +50,7 @@ const form = (kind: string, body: string) =>
   `<form class="form" data-form="${kind}">${alert}${body}</form>`;
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
 
-export type Route = 'home' | 'garage' | 'vehicle' | 'odometer' | 'fuel' | 'recap' | 'service' | 'visit' | 'settings';
+export type Route = 'home' | 'garage' | 'vehicle' | 'detail' | 'odometer' | 'fuel' | 'recap' | 'service' | 'visit' | 'settings';
 export type PushView = 'off' | 'on' | 'waiting' | 'denied' | 'unavailable';
 export const tr = (locale: Locale, id: string, en: string) => locale === 'id' ? id : en;
 export const taskLabel = (locale: Locale, task: { idName: string; enName: string }) => tr(locale, task.idName, task.enName);
@@ -74,12 +74,14 @@ export function renderView({ state, route, offlineReady, online, push, search, n
   const fmt = (date: string | null) => date ? new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
     day: 'numeric', month: 'short', year: 'numeric',
   }).format(new Date(date + 'T12:00:00')) : '—';
-  const page = (title: string, right = '') => `<header class="page-header"><h1 tabindex="-1">${escape(title)}</h1>${right}</header>`;
   const language = () => select(t('Bahasa', 'Language'), 'locale', [
     { id: 'id', label: 'Indonesia' }, { id: 'en', label: 'English' },
   ], locale);
-  const statusText = !online ? 'Offline' : offlineReady ? t('Siap offline','Offline ready') : t('Menyiapkan offline','Preparing offline access');
-  const statusMark = `<span class="status-line" data-network-status>${escape(statusText)}</span>`;
+  const connectionLabel=online ? 'Online' : 'Offline';
+  const connection=`<button type="button" class="connection${online?'':' is-offline'}" data-connection aria-label="${connectionLabel}"><span aria-hidden="true">${connectionLabel}</span></button>`;
+  const page = (title: string, right = '') => `<header class="page-header"><h1 tabindex="-1">${escape(title)}</h1><div class="page-actions">${right}${connection}</div></header>`;
+  const offlineLabel=offlineReady ? t('Bisa dipakai tanpa internet','Available without internet')
+    : t('Menyiapkan akses tanpa internet','Preparing offline access');
   const selectedVehicle = state.vehicles.find(vehicle => vehicle.id === state.profile?.activeVehicleId) ?? state.vehicles[0];
   const entries = state.entries.filter(entry => entry.vehicleId === selectedVehicle?.id);
   const odometers = odoEntries(entries);
@@ -105,11 +107,18 @@ export function renderView({ state, route, offlineReady, online, push, search, n
     ? 'Waktunya ' + status.task.idName.toLowerCase() + '!'
     : 'Service due: ' + status.task.enName;
   const statusDetails = (status: ServiceStatus) => {
+    const date = status.dueDate ? t('Batas waktu ','Date limit ') + fmt(status.dueDate) : '';
+    if (status.dueByKm) return t('Batas ', 'Reached ') + num(status.dueMetres! / 1000) + t(' km tercapai', ' km');
+    if (status.progress) {
+      const remaining=status.progress.basis==='distance'
+        ? num(status.progress.remaining/1000,3) + ' km'
+        : num(status.progress.remaining) + t(' hari',' days');
+      return [t('Sisa ','Remaining ') + remaining,date].filter(Boolean).join(' · ');
+    }
     const bounds = [
       status.dueMetres !== undefined ? num(status.dueMetres / 1000) + ' km' : '',
       status.dueDate ? fmt(status.dueDate) : '',
     ].filter(Boolean).join(t(' atau ', ' or '));
-    if (status.dueByKm) return t('Batas ', 'Reached ') + num(status.dueMetres! / 1000) + t(' km tercapai', ' km');
     return bounds || stateLabels[status.status];
   };
   const formatNumberInput = (metres: number | null | undefined) => metres == null ? '' : num(metres / 1000, 3);
@@ -123,13 +132,13 @@ export function renderView({ state, route, offlineReady, online, push, search, n
   const navLinks = [
     ['home',t('Beranda','Home')], ['fuel',t('Bensin','Fuel')], ['service',t('Servis','Service')], ['settings',t('Pengaturan','Settings')],
   ] as const;
-  const currentNav = route === 'recap' ? 'fuel' : route === 'visit' ? 'service' : ['garage','vehicle','odometer'].includes(route) ? 'home' : route;
+  const currentNav = route === 'recap' ? 'fuel' : route === 'visit' ? 'service' : ['garage','vehicle','detail','odometer'].includes(route) ? 'home' : route;
   const nav = () => navLinks.map(([id,label]) => `<a class="navitem ${id === currentNav ? 'active' : ''}" href="#${id}" ${id === currentNav ? 'aria-current="page"' : ''}>${icon(id)}<span>${escape(label)}</span></a>`).join('');
   const vehicleHint = selectedVehicle ? `<span class="header-note">${escape(selectedVehicle.label)}</span>` : '';
+  const art = `<div class="gallery"><img src="/images/aerox.webp" alt="${t('Ilustrasi Aerox merah-hitam','Illustration of a red and black Aerox')}"><small class="caption">${t('Ilustrasi motor','Motorcycle illustration')}</small></div>`;
 
   function vehiclePage() {
     const model = modelFor(modelId) ?? models[0];
-    const art = `<div class="gallery"><img src="/images/aerox.webp" alt="${t('Ilustrasi Aerox merah-hitam','Illustration of a red and black Aerox')}"><small class="caption">${t('Ilustrasi motor','Motorcycle illustration')}</small></div>`;
     return page(t('Pilih motor','Choose motorcycle')) + split(
       card(t('Model motor','Motorcycle model'), art + `<strong>Yamaha ${escape(model.name)}</strong><div class="specs"><div><small>${t('Mesin','Engine')}</small><strong>${model.engine}</strong></div><div><small>${t('Kapasitas tangki','Tank capacity')}</small><strong>${num(model.capacityMl / 1000,1)} L</strong></div></div><small class="meta"><a href="${yamahaAerox}" target="_blank" rel="noopener">${t('Spesifikasi Yamaha','Yamaha specifications')}</a></small>`),
       card(t('Catatan awal','Starting record'), form('vehicle',
@@ -142,6 +151,41 @@ export function renderView({ state, route, offlineReady, online, push, search, n
     );
   }
 
+  function vehicleDetails(vehicle: Vehicle) {
+    const model=modelFor(vehicle.modelId);
+    const title=page(t('Detail motor','Motorcycle details'),button(t('Kembali','Back'),'go:home','secondary'));
+    if (!model) return title + card(t('Spesifikasi','Specifications'),`<p>${t('Spesifikasi untuk model ini belum tersedia.','Specifications for this model are unavailable.')}</p>`);
+    const specs=[
+      [t('Mesin','Engine'),model.engine],
+      [t('Tangki bensin','Fuel tank'),num(model.capacityMl/1000,1)+' L'],
+      [t('Oli mesin berkala','Engine oil for periodic changes'),num(model.serviceOilMl/1000,2)+' L'],
+      [t('Transmisi','Transmission'),t('V-belt otomatis','Automatic V-belt')],
+      [t('Ban depan','Front tyre'),model.frontTyre],
+      [t('Ban belakang','Rear tyre'),model.rearTyre],
+      [t('Berat isi','Wet weight'),num(model.weightKg)+' kg'],
+      [t('Tinggi jok','Seat height'),num(model.seatMm)+' mm'],
+    ];
+    return title + split(
+      card('',art+`<h2>Yamaha ${escape(model.name)}</h2><small>${escape(model.variant)} · ${escape(vehicle.label)}</small>`),
+      card(t('Spesifikasi','Specifications'),`<div class="specs detail-specs">${specs.map(([label,value])=>
+        `<div><small>${escape(label)}</small><strong>${escape(value)}</strong></div>`).join('')}</div>
+        <small class="meta">${t('Sumber spesifikasi Yamaha Motor Indonesia','Specifications from Yamaha Motor Indonesia')}</small>`),
+    );
+  }
+
+  function serviceProgress(status: ServiceStatus, vehicle: Vehicle) {
+    if (!status.progress || !status.anchor) return '';
+    const percent=Math.floor(status.progress.fraction*10000)/100;
+    const distance=status.progress.basis==='distance';
+    const from=distance ? formatNumberInput(status.anchor.metres)+' km' : fmt(status.anchor.date);
+    const to=distance ? formatNumberInput(status.dueMetres)+' km' : fmt(status.dueDate ?? null);
+    const key=vehicle.id + ':' + status.task.id + ':' + status.anchor.id;
+    return `<div class="service-track" style="--service-progress:${percent}%" data-progress-key="${escape(key)}" data-progress="${percent}"
+      role="progressbar" aria-label="${escape(taskName(status.task))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+      <span class="service-fill"></span><img src="/images/aerox.webp" alt=""></div>
+      <div class="service-points"><span>${escape(from)}</span><span>${escape(to)}</span></div>`;
+  }
+
   function eventFields() {
     return `<div class="two">${field(t('Tanggal','Date'),'date',now,{ type:'date' })}
       ${field('Odometer','odo',formatNumberInput(latest?.metres),{decimal:true,suffix:'km'})}</div><details class="details"><summary>${t('Ubah jam catatan','Adjust entry time')}</summary>${field(t('Jam','Time'),'time','',{type:'time',required:false,hint:t('Kosongkan untuk memakai jam sekarang.','Leave blank to use the current time.')})}</details>`;
@@ -150,12 +194,13 @@ export function renderView({ state, route, offlineReady, online, push, search, n
   function homePage(vehicle: Vehicle) {
     const estimate = remainingKm(entries,modelFor(vehicle.modelId)?.capacityMl ?? 0);
     const next = statuses.find(value => value.status === 'due' || value.status === 'soon' || value.status === 'scheduled');
-    const hero = `<section class="hero"><img src="/images/aerox.webp" alt=""><div class="hero-body"><small>${t('Motor aktif','Active motorcycle')}</small><h2>${escape(vehicle.label)}</h2><div class="reading">${latest ? num(latest.metres!/1000,3) : '—'}<span>km</span></div><small>Odometer · ${fmt(latest?.date ?? null)}</small>${button(t('Catat KM','Log mileage'),'go:odometer','primary','plus')}</div></section>`;
+    const hero = `<section class="hero"><img src="/images/aerox.webp" alt=""><div class="hero-body"><small>${t('Motor aktif','Active motorcycle')}</small><h2>${escape(vehicle.label)}</h2><div class="reading">${latest ? num(latest.metres!/1000,3) : '—'}<span>km</span></div><small>Odometer · ${fmt(latest?.date ?? null)}</small><div class="hero-actions">${button(t('Catat KM','Log mileage'),'go:odometer','primary','plus')}${button(t('Detail motor','Motorcycle details'),'go:detail','ghost')}</div></div></section>`;
     const stats = '<div class="stats">' + stat(t('Jarak terakhir','Last distance'),delta === undefined ? '—' : num(delta,1),'km',t('Sejak catatan sebelumnya','Since the previous entry'))
       + stat(t('Konsumsi','Fuel economy'),currentPeriod ? num(currentPeriod.kmPerLitre,1) : '—','km/L',t('Periode penuh terakhir','Latest full-tank period'))
       + stat(t('Sisa jarak','Remaining range'),estimate === undefined ? '—' : num(estimate),'km',estimate === undefined ? t('Data bensin belum cukup','Waiting for fuel history') : t('Perkiraan bensin','Estimated range')) + '</div>';
     const upcoming = next ? card(next.status === 'due' ? taskDueTitle(next) : t('Servis terdekat','Next service'),
-      `<div class="service-line"><div class="service-title"><strong>${escape(taskName(next.task))}</strong><small>${escape(statusDetails(next))}</small><div>${chip(stateLabels[next.status],styleFor[next.status])}</div></div><a class="dash-link" href="#service">${t('Lihat servis','View service')}</a></div>`,
+      `<div class="service-line"><div class="service-title"><strong>${escape(taskName(next.task))}</strong><small>${escape(statusDetails(next))}</small></div>${chip(stateLabels[next.status],styleFor[next.status])}</div>
+      ${serviceProgress(next,vehicle)}<div class="control-group"><a class="dash-link" href="#service">${t('Lihat servis','View service')}</a></div>`,
       next.status === 'due' ? 'due-card' : '') : card(t('Servis terdekat','Next service'),`<small>${t('Belum ada jadwal yang dapat dihitung.','No service schedule can be calculated yet.')}</small><a href="#service">${t('Lihat servis','View service')}</a>`);
     return page(t('Beranda','Home'),button(t('Ganti motor','Switch motorcycle'),'go:garage','secondary')) + hero + stats + upcoming;
   }
@@ -214,6 +259,7 @@ export function renderView({ state, route, offlineReady, online, push, search, n
 
   function servicePage(vehicle: Vehicle) {
     const due = statuses.find(status=>status.status === 'due');
+    const rules=modelFor(vehicle.modelId)?.serviceRules;
     const items = statuses.map(status => {
       const id = status.task.id;
       const customise = !status.task.conditional
@@ -222,21 +268,37 @@ export function renderView({ state, route, offlineReady, online, push, search, n
         ? button(t('Sudah dikerjakan','Mark completed'),'go:visit:' + id,'secondary','check')
         : status.status === 'unknown'
           ? `<a class="small-link" href="#visit:baseline-${id}">${t('Isi patokan servis','Enter service baseline')}</a>` : '';
-      const source = !vehicle.intervals[id] && id === 'oil'
-        ? `<a class="small-link" href="${yamahaOil}" target="_blank" rel="noopener">${t('Panduan umum Yamaha','Yamaha maintenance guidance')}</a>` : '';
-      return `<div class="list-row"><div><strong>${escape(taskName(status.task))}</strong><small>${escape(statusDetails(status))}</small><div class="control-group">${assistant}${customise}${source}</div></div>${chip(stateLabels[status.status],styleFor[status.status])}</div>`;
+      const saved=vehicle.intervals[id];
+      const manual=rules?.[id]?.manualPages;
+      const isRecommendation=saved?.sourceRuleId===gearOilGuidance.id;
+      const source = isRecommendation
+        ? `<a class="small-link" href="${gearOilGuidance.sourceUrl}" target="_blank" rel="noopener">${t('Panduan umum Yamaha','Yamaha maintenance guidance')}</a>`
+        : saved ? `<small>${t('Interval yang kamu atur','Your custom interval')}</small>`
+        : manual ? `<a class="small-link" href="${yamahaAeroxManual}" target="_blank" rel="noopener">${t('Buku Yamaha, hlm. ','Yamaha manual, p. ')}${manual}</a>`
+          + (id==='oil' ? ` <a class="small-link" href="${yamahaOil}" target="_blank" rel="noopener">${t('Panduan waktu ganti oli','Oil change timing guide')}</a>` : '') : '';
+      const recommendation = id==='gear-oil' && rules && !saved
+        ? `<details class="recommendation"><summary>${t('Pakai rekomendasi','Use recommendation')}</summary>
+          <p>${t('Panduan umum Yamaha menyarankan 8.000–12.000 km.','Yamaha’s general guidance suggests 8,000–12,000 km.')}</p>
+          ${form('recommendation',select(t('Interval yang akan disimpan','Interval to save'),'km',gearOilGuidance.choices.map(km=>({id:String(km),label:num(km)+' km'})),String(gearOilGuidance.choices[0]))
+            + button(t('Simpan rekomendasi','Save recommendation'),undefined,'secondary'))}</details>` : '';
+      return `<article class="card service-task"><div class="service-line"><div><strong>${escape(taskName(status.task))}</strong>
+      ${status.progress || statusDetails(status)!==stateLabels[status.status] ? `<small>${escape(statusDetails(status))}</small>` : ''}</div>
+      ${chip(stateLabels[status.status],styleFor[status.status])}</div>${serviceProgress(status,vehicle)}
+      <div class="control-group">${assistant}${customise}${source}</div>${recommendation}</article>`;
     }).join('');
+    const startingInterval=chosenTask ? statuses.find(status=>status.task.id===chosenTask.id)?.interval : undefined;
     const edit = chosenTask && !chosenTask.conditional ? card(t('Atur interval','Set interval') + ' · ' + taskName(chosenTask),
-      form('interval',hidden('task',chosenTask.id) + `<small>${t('Isi angka dari buku servis motor. Kosongkan ambang yang tidak tercantum.','Use the values from your service booklet. Leave unsupported thresholds blank.')}</small>`
-        + '<div class="two">' + field(t('Jarak','Distance'),'km',String(vehicle.intervals[chosenTask.id]?.km ?? ''),{required:false,decimal:true,suffix:'km'})
-        + field(t('Waktu','Time'),'months',String(vehicle.intervals[chosenTask.id]?.months ?? ''),{required:false,decimal:true,suffix:t('bulan','months')}) + '</div>'
+      form('interval',hidden('task',chosenTask.id) + `<small>${t('Sesuaikan jarak atau waktu. Kosongkan kedua isian untuk memakai jadwal bawaan Odo.','Adjust the distance or time. Clear both fields to use the Odo schedule.')}</small>`
+        + '<div class="two">' + field(t('Jarak','Distance'),'km',startingInterval?.km ? num(startingInterval.km) : '',{required:false,decimal:true,suffix:'km'})
+        + field(t('Waktu','Time'),'months',String(startingInterval?.months ?? ''),{required:false,decimal:true,suffix:t('bulan','months')}) + '</div>'
         + button(t('Simpan interval','Save interval'),undefined,'primary action','check'))) : '';
     const serviceHistory = entries.filter(value=>value.kind==='service').slice().sort((a,b)=>(b.date ?? '').localeCompare(a.date ?? '') || b.createdAt-a.createdAt).slice(0,8)
       .map(entry=>row(entry.tasks!.map(id=>tasks.find(task=>task.id===id)).filter(task=>task!==undefined).map(taskName).join(', '),fmt(entry.date)+' · '+formatNumberInput(entry.metres)+' km')).join('');
     return page(t('Servis','Service'),button(t('Catat servis','Log service'),'go:visit','primary','plus')) + split(
-      `<div class="stack">${due ? card(taskDueTitle(due),`<small>${escape(statusDetails(due))}</small>`,'due-card') : ''}${edit}${card(t('Jadwal servis','Service schedule'),items)}</div>`,
+      `<div class="stack">${due ? card(taskDueTitle(due),`<small>${escape(statusDetails(due))}</small>`,'due-card') : ''}${edit}
+      <section class="stack" aria-label="${t('Jadwal servis','Service schedule')}">${items}</section></div>`,
       card(t('Riwayat servis','Service history'),serviceHistory || `<small>${t('Pekerjaan muncul setelah kamu mengonfirmasi servis selesai.','Completed service appears after you confirm it.')}</small>`)
-      + `<p class="meta"><a href="${yamahaService}" target="_blank" rel="noopener">${t('Rujukan servis Yamaha','Yamaha service reference')}</a></p>`,
+      + `<p class="meta"><a href="${yamahaAeroxManual}" target="_blank" rel="noopener">${t('Buku pemilik Aerox · Yamaha Indonesia','Aerox owner’s manual · Yamaha Indonesia')}</a></p>`,
     );
   }
 
@@ -267,13 +329,14 @@ export function renderView({ state, route, offlineReady, online, push, search, n
         ${card(t('Notifikasi servis','Service notifications'),`<p>${messages[push]}</p><div class="control-group">${state.push?.enabled
           ? button(t('Nonaktifkan notifikasi','Turn off notifications'),'push:off','secondary')
           : button(t('Aktifkan notifikasi','Enable notifications'),'push:on','secondary')}</div>`)}</div>`,
-      card(t('Penyimpanan perangkat','Device storage'),statusMark + `<small>${t('Catatan disimpan di perangkat ini.','Records are stored on this device.')}</small>`
+      card(t('Penyimpanan perangkat','Device storage'),`<strong data-offline-status>${offlineLabel}</strong><small>${t('Catatan disimpan di perangkat ini.','Records are stored on this device.')}</small>`
        ),
     );
   }
 
   const activeRoute = !selectedVehicle && route !== 'settings' ? 'vehicle' : route;
   const body = activeRoute === 'vehicle' ? vehiclePage()
+    : activeRoute === 'detail' ? vehicleDetails(selectedVehicle!)
     : activeRoute === 'garage' ? page(t('Garasi','Garage'),button(t('Tambah motor','Add motorcycle'),'go:vehicle','primary','plus'))
       + card(t('Motor tersimpan','Saved motorcycles'),state.vehicles.map(vehicle=>row(vehicle.label,modelFor(vehicle.modelId)?.name ?? '',
         button(vehicle.id === selectedVehicle?.id ? t('Aktif','Active') : t('Pilih','Select'),'vehicle:' + vehicle.id,'secondary'))).join(''))
@@ -286,5 +349,5 @@ export function renderView({ state, route, offlineReady, online, push, search, n
     : activeRoute === 'visit' ? visitPage()
     : activeRoute === 'settings' ? settingsPage()
     : homePage(selectedVehicle!);
-  return `<div class="app"><aside class="rail">${logo}<nav class="navi" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav></aside><div><div class="mobilebar">${logo}${statusMark}</div><main class="pane">${notice ? `<div class="callout" role="status">${escape(notice)}</div>` : ''}${body}</main></div><nav class="bottom" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav></div>`;
+  return `<div class="app"><aside class="rail">${logo}<nav class="navi" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav></aside><div><div class="mobilebar">${logo}${connection}</div><main class="pane">${notice ? `<div class="callout" role="status">${escape(notice)}</div>` : ''}${body}</main></div><nav class="bottom" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav><div class="back-toast" role="status" data-exit-toast hidden>${t('Tekan sekali lagi untuk keluar aplikasi','Press back again to exit')}</div></div>`;
 }

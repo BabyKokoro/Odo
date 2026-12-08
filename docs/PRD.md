@@ -1,12 +1,12 @@
 # PRD Odo
 
-**Status** — Dasar produk versi 0.1.0.
+**Status** — Kebutuhan produk hingga versi 0.1.4.
 
 ## Tujuan dan pengguna
 
 Aplikasi web yang bisa dipasang di HP dan dipakai offline setelah persiapan awal. Aplikasi membantu satu pengguna mencatat beberapa motor di satu perangkat, melihat jarak dan konsumsi bensin tiap motor, serta mengetahui kapan tiap komponen perlu diservis.
 
-Pengguna pertama adalah pemilik proyek. Motor pertama yang akan didukung adalah Yamaha Aerox merah-hitam yang diperkirakan keluaran 2023. Nama resmi, tahun dan varian, kapasitas tangki, spesifikasi, serta jadwal servis perlu diverifikasi sebelum katalog dibuat. Penggunaan bersama pasangan dipertimbangkan untuk versi berikutnya.
+Pengguna pertama adalah pemilik proyek. Katalog awal mencakup Yamaha All New Aerox 155 Connected dan Connected ABS 2023. Pengguna memilih varian untuk motor yang dicatat. Penggunaan bersama pasangan dipertimbangkan untuk versi berikutnya.
 
 ## Cakupan versi pertama
 
@@ -51,13 +51,17 @@ Pengguna pertama adalah pemilik proyek. Motor pertama yang akan didukung adalah 
 | Versi | Cakupan |
 | --- | --- |
 | 0.1.0 | Pencatatan offline, pemeriksaan jadwal servis otomatis, rekap konsumsi per periode pengisian, dan Web Push untuk Android. |
+| 0.1.4 | Detail motor offline, katalog interval Yamaha Indonesia, bar progres servis, status koneksi, nama Odo, serta perilaku Back pada PWA Android. |
 | 0.2.0 | Sambungkan HP dan laptop lewat QR, pakai catatan yang sama secara bergantian, dan pulihkan catatan saat ganti HP atau data lokal terhapus. Catatan offline perlu tersinkron sebelum bisa dipulihkan dari perangkat lain. |
 | 0.3.0 | Rekap bulanan per motor, mulai dari jarak tempuh, pengeluaran bensin, konsumsi, dan riwayat servis. |
 
 Cadangan dan pemulihan lewat file tetap menjadi kandidat untuk dibahas sesuai kebutuhan.
 
-## Keputusan yang masih dibahas
+## Kriteria penerimaan versi 0.1.4
 
-- Identifikasi varian Aerox dan sumber interval servis sesuai unit.
+- Detail motor bisa dibuka dari kartu motor aktif dan dibaca saat offline. Beranda memakai bulatan hijau untuk online dan abu-abu untuk offline. Pengaturan menampilkan **Bisa dipakai tanpa internet** setelah cache siap.
+- Interval katalog mengikuti model dan varian. Interval yang dipilih atau diubah pengguna mendapat prioritas. Pengguna dapat melihat dan mengonfirmasi angka rekomendasi yang bersumber dari kisaran Yamaha.
+- Odometer 21.500 km menempatkan motor di 50% pada jadwal dari 20.000 ke 23.000 km. Jadwal tetap jatuh tempo jika tanggal batas tercapai lebih dahulu. Jadwal yang hanya memiliki patokan tanggal menampilkan progres waktu.
+- PWA di Chrome Android menangani Back dari layar selain Beranda dengan kembali ke Beranda. Back pertama di Beranda menampilkan pesan. Back berikutnya dalam dua detik diserahkan ke Android.
 
 Lihat [alur sistem dan pengguna](ALUR.md), [spesifikasi teknis](SPEC.md), [model data](ERD.md), [rujukan servis Aerox](SERVIS-AEROX.md), dan [draf desain](DESIGN.md).

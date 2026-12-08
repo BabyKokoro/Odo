@@ -86,3 +86,30 @@ test('waktu servis bulanan menyesuaikan hari terakhir bulan tujuan',()=>{
   assert.equal(addMonths('2024-01-31',1),'2024-02-29');
   assert.equal(addMonths('2026-11-30',3),'2027-02-28');
 });
+
+test('katalog Aerox Indonesia memakai ambang awal dan menjaga interval manual lama',()=>{
+  const start=entry('e1','initial',600000);
+  const example={...bike,factoryNew:true};
+  assert.equal(oil(example,[start]).dueMetres,1000000);
+  assert.equal(oil(example,[start]).dueDate,'2027-01-03');
+  for (const modelId of ['aerox-connected','aerox-connected-abs']) {
+    const vehicle={...bike,modelId,intervals:{'gear-oil':{km:5000}}};
+    const record={...entry('e2','service',20000000),tasks:['gear-oil','air','belt','coolant']};
+    const statuses=serviceStatuses(vehicle,[initial,record],tasks,'2026-12-03');
+    assert.equal(statuses.find(item=>item.task.id==='gear-oil')?.dueMetres,25000000);
+    assert.equal(statuses.find(item=>item.task.id==='air')?.dueMetres,32000000);
+    assert.equal(statuses.find(item=>item.task.id==='belt')?.dueMetres,45000000);
+    assert.equal(statuses.find(item=>item.task.id==='coolant')?.dueMetres,32000000);
+  }
+});
+
+test('progres memakai jarak yang tercatat atau waktu jika hanya ada patokan tanggal',()=>{
+  const service={...entry('e2','service',20000000),tasks:['oil']};
+  const halfway=entry('e3','odometer',21500000,'2027-01-03');
+  assert.deepEqual(oil(bike,[initial,service,halfway],'2027-01-03').progress,
+    {basis:'distance',fraction:.5,remaining:1500000});
+  assert.equal(oil(bike,[initial,service,halfway],'2027-03-03').status,'due');
+  const brake={...entry('e4','baseline',null,'2024-03-01'),tasks:['brake-fluid']};
+  const time=serviceStatuses(bike,[initial,brake],tasks,'2025-03-01').find(item=>item.task.id==='brake-fluid');
+  assert.deepEqual(time?.progress,{basis:'time',fraction:.5,remaining:365});
+});
