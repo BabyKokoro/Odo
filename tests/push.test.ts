@@ -112,6 +112,7 @@ test('Worker mengirim pengingat dengan format Web Push standar',async({mock})=>{
   assert.equal(send.mock.callCount(),1);
   const [endpoint,request]=send.mock.calls[0].arguments;
   assert.equal(endpoint,validEndpoint);
+  assert.equal(request?.redirect,'manual');
   const headers=new Headers(request?.headers);
   assert.equal(headers.get('content-encoding'),'aes128gcm');
   assert.match(headers.get('authorization') ?? '',/^vapid t=[\w.-]+,\s*k=[\w-]+$/i);

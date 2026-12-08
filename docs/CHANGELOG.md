@@ -1,5 +1,9 @@
 # Riwayat versi Odo
 
+## 0.1.3
+
+- Perbaiki pengiriman Web Push di runtime Cloudflare Workers. Respons pengalihan dicatat sebagai kegagalan pengiriman.
+
 ## 0.1.2
 
 - Kirim pengingat dengan enkripsi `aes128gcm` dan autentikasi VAPID standar.

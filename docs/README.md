@@ -1,4 +1,4 @@
-# Odo 0.1.2
+# Odo 0.1.3
 
 Odo adalah PWA pribadi untuk mencatat kilometer, pengisian bensin, dan servis beberapa motor. Indonesia menjadi bahasa awal. Bahasa Inggris bisa dipilih di Pengaturan. Setelah persiapan pertama, catatan bisa dipakai offline dan tersimpan di IndexedDB perangkat.
 

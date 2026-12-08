@@ -169,10 +169,11 @@ export async function processDue(env:Env, now=Date.now(), deliver=sendWebPush) {
     if (!claimed) continue;
     let status: number | undefined;
     try { status=await deliver(env,job); } catch { /* Count a failed attempt when no provider response is received. */ }
-    if (status === undefined || status >= 400) {
+    const delivered=status!==undefined && status>=200 && status<300;
+    if (!delivered) {
       console.warn('odo_push_delivery_failed', { status: status ?? null, attempt: job.attempts + 1 });
     }
-    if (status!==undefined && status>=200 && status<300) {
+    if (delivered) {
       await db.prepare('UPDATE reminders SET sent_at=?,locked_until=0 WHERE installation_id=? AND id=? AND locked_until=?')
         .bind(now,job.installation_id,job.id,lease).run();
     } else if (status===404 || status===410) {
@@ -200,7 +201,7 @@ async function sendWebPush(env:Env,job:StoredJob) {
   });
   const response=await fetch(subscription.endpoint,{
     method:payload.method,headers:payload.headers,body:Uint8Array.from(payload.body),
-    redirect:'error',signal:AbortSignal.timeout(8000),
+    redirect:'manual',signal:AbortSignal.timeout(8000),
   });
   return response.status;
 }
