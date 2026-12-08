@@ -58,7 +58,16 @@ function repaint(focus = false) {
     }
     lastProgress.set(key,progress);
   }
-  if (focus) container.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});
+  if (focus) {
+    const interval=container.querySelector<HTMLElement>('[data-interval-editor]');
+    if (interval) {
+      interval.querySelector('h2')?.focus({preventScroll:true});
+      interval.scrollIntoView({block:'center'});
+    } else {
+      container.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
+  }
 }
 
 function updateNetworkStatus() {
@@ -81,7 +90,6 @@ function go(path: string, message = '') {
     history.replaceState(history.state,'','#' + path);
     repaint(true);
     back.reset(!!activeVehicle());
-    window.scrollTo(0,0);
     return;
   }
   if (location.hash === '#' + path) repaint(true);
@@ -148,7 +156,7 @@ function previewFuel(form: HTMLFormElement) {
     : '—';
 }
 
-async function submit(form: HTMLFormElement) {
+async function submit(form: HTMLFormElement, resetInterval = false) {
   const data = new FormData(form);
   let follow = currentRoute().route as string;
   let message = '';
@@ -195,7 +203,7 @@ async function submit(form: HTMLFormElement) {
       if (!vehicleId || !task) return;
       const interval: Interval = {};
       for (const key of ['km','months'] as const) {
-        const input=val(data,key);
+        const input=resetInterval ? '' : val(data,key);
         if (!input) continue;
         const number=parsedNumber(input,state.locale);
         if (!positiveInteger(number) || number > (key === 'months' ? 120 : 200000)) {
@@ -338,11 +346,12 @@ function wire() {
     const target=event.target as HTMLFormElement;
     if (!target.dataset.form) return;
     event.preventDefault();
-    const button=target.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (button?.disabled) return;
-    if (button) button.disabled=true;
-    void submit(target).catch(error=>report(error,target.querySelector<HTMLElement>('[data-form-error]'))).finally(()=>{
-      if (button) button.disabled=false;
+    const button=(event as SubmitEvent).submitter ?? target.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const controls=[...target.querySelectorAll<HTMLButtonElement>('button[type="submit"]')];
+    if (!(button instanceof HTMLButtonElement) || controls.some(control=>control.disabled)) return;
+    for (const control of controls) control.disabled=true;
+    void submit(target,button.hasAttribute('data-reset-interval')).catch(error=>report(error,target.querySelector<HTMLElement>('[data-form-error]'))).finally(()=>{
+      for (const control of controls) control.disabled=false;
     });
   });
   container.addEventListener('click',event=>{
@@ -397,7 +406,6 @@ function wire() {
   window.addEventListener('hashchange',()=>{
     repaint(true);
     back.reset(!!activeVehicle());
-    window.scrollTo(0,0);
   });
   for (const name of ['online','offline']) window.addEventListener(name,()=>{
     updateNetworkStatus();

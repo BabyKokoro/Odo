@@ -10,7 +10,7 @@ Pustaka resmi Yamaha Indonesia mencantumkan buku pemilik **BBP-F8199-B0** untuk 
 | Ganti oli gardan | 1.000 km atau 1 bulan | 12.000 km | 10-6 |
 | Bersihkan filter rumah CVT | 4.000 km atau 4 bulan | 3.000 km atau 3 bulan mengikuti jarak antarkolom pada tabel | 10-4, 10-7 |
 | Periksa V-belt | 8.000 km | 4.000 km | 10-8 |
-| Ganti V-belt | 25.000 km | 25.000 km | 7-9, 10-8 |
+| Ganti V-belt | 25.000 km atau 24 bulan | 25.000 km atau 24 bulan | 7-9, 10-8 untuk jarak. Odo menambahkan pengingat usia 24 bulan atas permintaan pengguna. |
 | Periksa rem | 1.000 km atau 1 bulan | 3.000 km atau 3 bulan mengikuti jarak antarkolom pada tabel | 10-4 |
 | Ganti kampas rem | — | Sesuai batas keausan | 10-4 |
 | Ganti minyak rem | 24 bulan | 24 bulan | 10-5 |
@@ -23,8 +23,10 @@ Odo memakai interval berulang dari patokan servis yang dicatat. Tonggak awal khu
 
 Buku pemilik juga menyebut pemeriksaan dan tindakan berdasarkan kondisi. Kampas rem diganti saat mencapai batas keausan. V-belt dapat perlu diganti lebih awal jika rusak atau aus berlebihan. Yamaha menyarankan servis filter lebih sering di area basah atau berdebu. [Buku pemilik, hlm. 10-4 dan 10-7 sampai 10-8](https://library.ymcapps.net/library/om/contents/pdf/10/BBP-F8199-B0_07.pdf)
 
+Kartu **Ganti V-belt**, **Periksa V-belt**, dan **Bersihkan filter rumah CVT** menampilkan interval masing-masing. Ganti V-belt memakai **25.000 km** dari buku Aerox dan pengingat usia **24 bulan** dari Odo. Batas yang tercapai lebih dahulu menentukan jatuh tempo. Odo memakai jadwal ini otomatis setelah memiliki patokan. **Atur interval** bisa mengubah kedua angka dan **Pakai jadwal bawaan** mengembalikannya. [Buku pemilik, hlm. 10-8](https://library.ymcapps.net/library/om/contents/pdf/10/BBP-F8199-B0_07.pdf)
+
 ## Rekomendasi yang bisa dipilih
 
-Panduan umum Yamaha memberi kisaran penggantian oli gardan **8.000–12.000 km**. Di Odo, **Pakai rekomendasi** membuka pilihan angka sebelum disimpan. Pengguna juga bisa mengatur angkanya sendiri dari menu **Atur interval**. [Panduan oli gardan Yamaha](https://www.yamaha-motor.co.id/archives/news/product/2024/10/oli-gardan-yamaha-aerox-pentingkah-untuk-diganti-secara-rutin/)
+Panduan umum Yamaha memberi kisaran penggantian oli gardan **8.000–12.000 km**. Odo memakai bawaan **12.000 km** dari buku pemilik. Menu **Atur interval → Pakai rekomendasi** tersedia bila pengguna ingin memilih angka dari kisaran tersebut. [Panduan oli gardan Yamaha](https://www.yamaha-motor.co.id/archives/news/product/2024/10/oli-gardan-yamaha-aerox-pentingkah-untuk-diganti-secara-rutin/)
 
 [Spesifikasi teknis](SPEC.md) · [Kebutuhan produk](PRD.md)

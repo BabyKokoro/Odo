@@ -67,6 +67,8 @@ flowchart TD
     Home -->|"Buka servis"| Service["Lihat jadwal, bar progres, sisa jarak atau waktu, dan riwayat"]
     Service -->|"Pakai rekomendasi"| Suggest["Pilih dan konfirmasi angka yang akan dipakai"]
     Suggest --> Check
+    Service -->|"Atur interval pada kartu"| Custom["Simpan interval pribadi atau pakai jadwal bawaan"]
+    Custom --> Check
     Home -->|"Aktifkan notifikasi di Pengaturan"| Permission["Sistem Android meminta izin notifikasi"]
     Permission --> Home
     Service -->|"Sudah dikerjakan"| Done["Konfirmasi pekerjaan, tanggal dan odometer"]

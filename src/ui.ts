@@ -1,7 +1,7 @@
 import { fuelTypes, gearOilGuidance, models, modelFor, tasks, yamahaAerox, yamahaAeroxManual, yamahaOil } from './catalog.ts';
 import { fuelHistory, localDate, odoEntries, remainingKm, serviceStatuses } from './domain.ts';
 import type { ServiceStatus, ServiceState } from './domain.ts';
-import type { Entry, Locale, State, Vehicle } from './types.ts';
+import type { Entry, Interval, Locale, State, Vehicle } from './types.ts';
 
 const glyphs = {
   home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
@@ -260,20 +260,26 @@ export function renderView({ state, route, offlineReady, online, push, search, n
   function servicePage(vehicle: Vehicle) {
     const due = statuses.find(status=>status.status === 'due');
     const rules=modelFor(vehicle.modelId)?.serviceRules;
+    const intervalText=(interval:Interval)=>[
+      interval.km ? num(interval.km) + ' km' : '',
+      interval.months ? num(interval.months) + t(' bulan',interval.months===1?' month':' months') : '',
+    ].filter(Boolean).join(t(' atau ',' or '));
     const items = statuses.map(status => {
       const id = status.task.id;
+      const taskTitle=taskName(status.task);
       const customise = !status.task.conditional
-        ? `<a href="#service:${id}" class="small-link">${t('Atur interval','Set interval')}</a>` : '';
+        ? `<a href="#service:${id}" class="small-link" aria-label="${escape(t('Atur interval ','Set interval for ')+taskTitle)}">${t('Atur interval','Set interval')}</a>` : '';
       const assistant = status.status === 'due'
         ? button(t('Sudah dikerjakan','Mark completed'),'go:visit:' + id,'secondary','check')
         : status.status === 'unknown'
           ? `<a class="small-link" href="#visit:baseline-${id}">${t('Isi patokan servis','Enter service baseline')}</a>` : '';
       const saved=vehicle.intervals[id];
-      const manual=rules?.[id]?.manualPages;
+      const rule=rules?.[id];
+      const manual=rule?.manualPages;
       const isRecommendation=saved?.sourceRuleId===gearOilGuidance.id;
       const source = isRecommendation
         ? `<a class="small-link" href="${gearOilGuidance.sourceUrl}" target="_blank" rel="noopener">${t('Panduan umum Yamaha','Yamaha maintenance guidance')}</a>`
-        : saved ? `<small>${t('Interval yang kamu atur','Your custom interval')}</small>`
+        : saved ? ''
         : manual ? `<a class="small-link" href="${yamahaAeroxManual}" target="_blank" rel="noopener">${t('Buku Yamaha, hlm. ','Yamaha manual, p. ')}${manual}</a>`
           + (id==='oil' ? ` <a class="small-link" href="${yamahaOil}" target="_blank" rel="noopener">${t('Panduan waktu ganti oli','Oil change timing guide')}</a>` : '') : '';
       const recommendation = id==='gear-oil' && rules && !saved
@@ -281,21 +287,31 @@ export function renderView({ state, route, offlineReady, online, push, search, n
           <p>${t('Panduan umum Yamaha menyarankan 8.000–12.000 km.','Yamaha’s general guidance suggests 8,000–12,000 km.')}</p>
           ${form('recommendation',select(t('Interval yang akan disimpan','Interval to save'),'km',gearOilGuidance.choices.map(km=>({id:String(km),label:num(km)+' km'})),String(gearOilGuidance.choices[0]))
             + button(t('Simpan rekomendasi','Save recommendation'),undefined,'secondary'))}</details>` : '';
-      return `<article class="card service-task"><div class="service-line"><div><strong>${escape(taskName(status.task))}</strong>
+      const intervalLabel=saved ? t('Interval pilihanmu','Your interval')
+        : rule?.first===status.interval ? t('Servis pertama','First service') : t('Interval bawaan','Default interval');
+      const intervalSummary=status.interval ? `<small class="service-interval">${intervalLabel} · ${intervalText(status.interval)}</small>` : '';
+      const beltSource=id==='belt' && rule && !saved
+        ? `<small>${t('Batas kilometer dari Yamaha. Batas usia dari Odo.','Mileage limit from Yamaha. Age limit from Odo.')}</small>` : '';
+      const editor=chosenTask?.id===id && !chosenTask.conditional
+        ? `<section class="interval-editor" data-interval-editor>
+          <h2 tabindex="-1">${t('Atur interval','Set interval')} · ${escape(taskTitle)}</h2>
+          ${form('interval',hidden('task',id)
+            + (rule ? `<small>${t('Jadwal rutin bawaan','Default recurring interval')} · ${intervalText(rule.repeat)}</small>` : '')
+            + '<div class="two">' + field(t('Jarak','Distance'),'km',status.interval?.km ? num(status.interval.km) : '',{required:false,decimal:true,suffix:'km'})
+            + field(t('Waktu','Time'),'months',String(status.interval?.months ?? ''),{required:false,decimal:true,suffix:t('bulan','months')}) + '</div>'
+            + `<div class="control-group">${button(t('Simpan interval','Save interval'),undefined,'primary','check')}
+              ${saved ? `<button type="submit" class="secondary" data-reset-interval>${t('Pakai jadwal bawaan','Use default schedule')}</button>` : ''}</div>`)}
+          ${recommendation}</section>` : '';
+      return `<article class="card service-task"><div class="service-line"><div><strong>${escape(taskTitle)}</strong>
+      ${intervalSummary}${beltSource}
       ${status.progress || statusDetails(status)!==stateLabels[status.status] ? `<small>${escape(statusDetails(status))}</small>` : ''}</div>
       ${chip(stateLabels[status.status],styleFor[status.status])}</div>${serviceProgress(status,vehicle)}
-      <div class="control-group">${assistant}${customise}${source}</div>${recommendation}</article>`;
+      <div class="control-group">${assistant}${customise}${source}</div>${editor}</article>`;
     }).join('');
-    const startingInterval=chosenTask ? statuses.find(status=>status.task.id===chosenTask.id)?.interval : undefined;
-    const edit = chosenTask && !chosenTask.conditional ? card(t('Atur interval','Set interval') + ' · ' + taskName(chosenTask),
-      form('interval',hidden('task',chosenTask.id) + `<small>${t('Sesuaikan jarak atau waktu. Kosongkan kedua isian untuk memakai jadwal bawaan Odo.','Adjust the distance or time. Clear both fields to use the Odo schedule.')}</small>`
-        + '<div class="two">' + field(t('Jarak','Distance'),'km',startingInterval?.km ? num(startingInterval.km) : '',{required:false,decimal:true,suffix:'km'})
-        + field(t('Waktu','Time'),'months',String(startingInterval?.months ?? ''),{required:false,decimal:true,suffix:t('bulan','months')}) + '</div>'
-        + button(t('Simpan interval','Save interval'),undefined,'primary action','check'))) : '';
     const serviceHistory = entries.filter(value=>value.kind==='service').slice().sort((a,b)=>(b.date ?? '').localeCompare(a.date ?? '') || b.createdAt-a.createdAt).slice(0,8)
       .map(entry=>row(entry.tasks!.map(id=>tasks.find(task=>task.id===id)).filter(task=>task!==undefined).map(taskName).join(', '),fmt(entry.date)+' · '+formatNumberInput(entry.metres)+' km')).join('');
     return page(t('Servis','Service'),button(t('Catat servis','Log service'),'go:visit','primary','plus')) + split(
-      `<div class="stack">${due ? card(taskDueTitle(due),`<small>${escape(statusDetails(due))}</small>`,'due-card') : ''}${edit}
+      `<div class="stack">${due ? card(taskDueTitle(due),`<small>${escape(statusDetails(due))}</small>`,'due-card') : ''}
       <section class="stack" aria-label="${t('Jadwal servis','Service schedule')}">${items}</section></div>`,
       card(t('Riwayat servis','Service history'),serviceHistory || `<small>${t('Pekerjaan muncul setelah kamu mengonfirmasi servis selesai.','Completed service appears after you confirm it.')}</small>`)
       + `<p class="meta"><a href="${yamahaAeroxManual}" target="_blank" rel="noopener">${t('Buku pemilik Aerox · Yamaha Indonesia','Aerox owner’s manual · Yamaha Indonesia')}</a></p>`,

@@ -74,6 +74,29 @@ for (const [device, viewport] of Object.entries({
     await navigate(page,'service');
     const oil=page.locator('.service-task').filter({hasText:'Ganti oli mesin'});
     await expect(oil.getByText('Riwayat belum diketahui',{exact:true}).first()).toBeVisible();
+    const interval=page.locator('form[data-form=interval]');
+    for (const [task,km,months] of [
+      ['Bersihkan filter rumah CVT','3.000','3'],
+      ['Periksa V-belt','4.000',''],
+      ['Ganti V-belt','25.000','24'],
+    ]) {
+      const settings=page.getByRole('link',{name:'Atur interval '+task,exact:true});
+      await settings.click();
+      await expect(page.getByRole('heading',{name:'Atur interval · '+task,exact:true})).toBeVisible();
+      await expect(interval.locator('input[name=km]')).toHaveValue(km);
+      await expect(interval.locator('input[name=months]')).toHaveValue(months);
+    }
+    await expect(page.getByText('Interval bawaan · 25.000 km atau 24 bulan',{exact:true})).toBeVisible();
+    await screenshot(page,device,'atur-interval-vbelt');
+    await interval.locator('input[name=km]').fill('22.000');
+    await interval.locator('input[name=months]').fill('18');
+    await screenshot(page,device,'batas-pribadi-vbelt');
+    await interval.getByRole('button',{name:'Simpan interval'}).click();
+    await expect(page.getByText('Interval pilihanmu · 22.000 km atau 18 bulan',{exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'Atur interval Ganti V-belt',exact:true}).click();
+    await interval.getByRole('button',{name:'Pakai jadwal bawaan'}).click();
+    await expect(page.getByText('Interval bawaan · 25.000 km atau 24 bulan',{exact:true})).toBeVisible();
+
     await page.getByRole('button',{name:'Catat servis'}).click();
     const form=page.locator('form[data-form=service]');
     await form.getByRole('checkbox',{name:'Ganti oli mesin',exact:true}).check();
@@ -83,6 +106,8 @@ for (const [device, viewport] of Object.entries({
     await expect(oil.getByText('Terjadwal',{exact:true})).toBeVisible();
 
     const gear=page.locator('.service-task').filter({hasText:'Ganti oli gardan'});
+    await expect(gear.getByText('Interval bawaan · 12.000 km',{exact:true})).toBeVisible();
+    await gear.getByRole('link',{name:'Atur interval Ganti oli gardan',exact:true}).click();
     await gear.getByText('Pakai rekomendasi',{exact:true}).click();
     await expect(gear.getByLabel('Interval yang akan disimpan')).toHaveValue('8000');
     await screenshot(page,device,'pilih-rekomendasi');

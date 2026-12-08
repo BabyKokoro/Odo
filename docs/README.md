@@ -26,7 +26,7 @@ Buka alamat yang ditampilkan Vite. Setelah membuka Odo pada host HTTPS di Chrome
 2. Pakai **Catat KM** untuk memasukkan angka total. Untuk motor baru, jadwal dengan interval yang tersedia mulai dari catatan awal. Untuk motor lama, isi **Catat servis** atau **Isi patokan servis** per pekerjaan sebelum Odo memicu pengingatnya.
 3. Pilih jenis bensin, periksa harga contoh terhadap harga pom bensin, dan isi rupiah atau liter. Tandai penuh atau sebagian. Buka **Rekap pengisian** untuk melihat setiap periode penuh ke penuh.
 4. Setelah pekerjaan servis dilakukan, tekan **Sudah dikerjakan** atau catat beberapa pekerjaan sekaligus. Periksa tanggal dan odometer sebelum simpan.
-5. Ketuk **Detail motor** di Beranda untuk melihat spesifikasi varian secara offline. Di **Servis**, lihat motor pada bar progres, sisa kilometer atau waktu, dan tenggat. **Pakai rekomendasi** menyimpan pilihan interval dari panduan Yamaha. **Atur interval** menyesuaikan jadwal untuk motor aktif. [Rujukan servis Aerox](SERVIS-AEROX.md)
+5. Ketuk **Detail motor** di Beranda untuk melihat spesifikasi varian secara offline. Di **Servis**, tiap kartu menunjukkan interval otomatis dan bar progres saat patokannya sudah ada. Gunakan **Atur interval** untuk mengubah angka pada pekerjaan yang dipilih. **Pakai jadwal bawaan** tersedia jika interval sudah diubah. [Rujukan servis Aerox](SERVIS-AEROX.md)
 6. Di Odo yang terpasang pada Chrome Android dengan CloseWatcher, Back dari layar lain membuka Beranda. Dari Beranda, ikuti pesan **Tekan sekali lagi untuk keluar aplikasi**.
 
 ## Tes

@@ -15,7 +15,7 @@ const aeroxRules: Partial<Record<string, ServiceRule>> = {
   'gear-oil': { repeat:{km:12000}, first:{km:1000,months:1}, manualPages:'10-6' },
   cvt: { repeat:{km:3000,months:3}, first:{km:4000,months:4}, manualPages:'10-4' },
   'belt-check': { repeat:{km:4000}, first:{km:8000}, manualPages:'10-8' },
-  belt: { repeat:{km:25000}, manualPages:'7-9, 10-8' },
+  belt: { repeat:{km:25000,months:24}, manualPages:'7-9, 10-8' },
   'brake-check': { repeat:{km:3000,months:3}, first:{km:1000,months:1}, manualPages:'10-4' },
   'brake-fluid': { repeat:{months:24}, manualPages:'10-5' },
   spark: { repeat:{km:8000}, manualPages:'10-2' },

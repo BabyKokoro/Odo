@@ -61,6 +61,7 @@ Cadangan dan pemulihan lewat file tetap menjadi kandidat untuk dibahas sesuai ke
 
 - Detail motor bisa dibuka dari kartu motor aktif dan dibaca saat offline. Beranda memakai bulatan hijau untuk online dan abu-abu untuk offline. Pengaturan menampilkan **Bisa dipakai tanpa internet** setelah cache siap.
 - Interval katalog mengikuti model dan varian. Interval yang dipilih atau diubah pengguna mendapat prioritas. Pengguna dapat melihat dan mengonfirmasi angka rekomendasi yang bersumber dari kisaran Yamaha.
+- Setiap kartu servis menunjukkan interval bawaan otomatis atau pilihan pengguna. Kartu penggantian V-belt memakai 25.000 km atau 24 bulan sebagai bawaan. Pengguna bisa mengubah atau memulihkan interval di kemudian hari.
 - Odometer 21.500 km menempatkan motor di 50% pada jadwal dari 20.000 ke 23.000 km. Jadwal tetap jatuh tempo jika tanggal batas tercapai lebih dahulu. Jadwal yang hanya memiliki patokan tanggal menampilkan progres waktu.
 - PWA di Chrome Android menangani Back dari layar selain Beranda dengan kembali ke Beranda. Back pertama di Beranda menampilkan pesan. Back berikutnya dalam dua detik diserahkan ke Android.
 

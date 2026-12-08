@@ -94,6 +94,9 @@ input[type=checkbox]:checked::before{content:"✓";color:white;font-size:15px;fo
 }
 .service-task{padding:18px}
 .service-task .service-line small{margin-top:3px}
+.service-interval{font-weight:700}
+.interval-editor{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);scroll-margin:70px}
+.interval-editor .control-group{margin-top:0}
 .service-task .control-group:empty{display:none}
 .service-track{position:relative;height:9px;margin-top:24px;background:#eae3da;border-radius:999px}
 .service-fill{display:block;width:var(--service-progress);height:100%;border-radius:inherit;background:var(--red)}

@@ -5,6 +5,7 @@
 - Tampilkan nama **Odo**, bulatan koneksi di header, dan status penggunaan offline di Pengaturan.
 - Buka Detail motor dari Beranda, dengan spesifikasi offline Aerox Connected Standard dan ABS.
 - Isi interval servis dari buku pemilik Yamaha Indonesia. Simpan rekomendasi yang dikonfirmasi serta interval manual per motor.
+- Tampilkan interval otomatis pada kartu servis dan buka editornya di kartu yang dipilih. Penggantian V-belt memakai 25.000 km atau 24 bulan. Pengguna bisa menyesuaikan atau memulihkan jadwal bawaan.
 - Tampilkan progres servis dan sisa kilometer atau hari. Motor kecil berpindah ketika progres berubah.
 - Arahkan Back ke Beranda dan tampilkan pesan Back dua kali pada PWA Chrome Android yang mendukung CloseWatcher.
 
