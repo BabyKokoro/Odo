@@ -1,5 +1,14 @@
 # Riwayat versi Odo
 
+## 0.2.0
+
+- Sambungkan HP dan laptop lewat QR atau kode sambungan. Catat saat offline lalu kirim perubahan saat Odo kembali aktif dengan internet.
+- Pulihkan catatan yang sudah tersinkron dengan menyambungkan perangkat baru atau menggunakan kode pemulihan yang disimpan.
+- Tambahkan dua pilihan **Hapus data** dalam **Zona Bahaya**, dengan penjelasan dampak dan konfirmasi **HAPUS**.
+- Tampilkan versi di kaki panel kiri laptop dan di kepala layar HP. Kedua bagian tetap terlihat ketika konten digulir.
+- Tambahkan tombol **Batal** pada formulir interval servis.
+- Terapkan migrasi D1 `0002_sync.sql` pada database Worker sebelum deployment produksi.
+
 ## 0.1.4
 
 - Tampilkan nama **Odo**, bulatan koneksi di header, dan status penggunaan offline di Pengaturan.

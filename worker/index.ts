@@ -1,6 +1,7 @@
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import type { PushSubscription } from '@block65/webcrypto-web-push';
 import { tasks } from '../src/catalog.ts';
+import { clearExpiredSync, handleSync } from './sync.ts';
 
 type Value = string | number | null;
 interface Statement {
@@ -9,7 +10,7 @@ interface Statement {
   all<T>(): Promise<{results:T[]}>;
   run(): Promise<unknown>;
 }
-interface Database {
+export interface Database {
   prepare(sql: string): Statement;
   batch(statements: Statement[]): Promise<unknown>;
 }
@@ -209,7 +210,18 @@ async function sendWebPush(env:Env,job:StoredJob) {
 export default {
   async fetch(request:Request,env:Env):Promise<Response> {
     const path=new URL(request.url).pathname;
-    if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!path.startsWith('/api/')) {
+      const asset=await env.ASSETS.fetch(request);
+      const headers=new Headers(asset.headers);
+      headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'");
+      headers.set('Permissions-Policy','camera=(self), microphone=()');
+      return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
+    }
+    if (path.startsWith('/api/sync/')) {
+      if (!env.NOTIFICATIONS) return json({error:'sync_unconfigured'},503);
+      try { return await handleSync(request,env.NOTIFICATIONS); }
+      catch { return json({error:'service_unavailable'},503); }
+    }
     if (path==='/api/push/config' && request.method==='GET') {
       return ready(env) ? json({publicKey:env.VAPID_PUBLIC_KEY}) : json({error:'push_unconfigured'},503);
     }
@@ -223,5 +235,6 @@ export default {
   },
   async scheduled(_controller:unknown,env:Env) {
     await processDue(env);
+    if (env.NOTIFICATIONS) await clearExpiredSync(env.NOTIFICATIONS).catch(()=>undefined);
   },
 };

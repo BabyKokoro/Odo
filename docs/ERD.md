@@ -1,6 +1,6 @@
 # Model data dan diagram relasi aplikasi pencatatan motor
 
-**Status** — Model data hingga versi 0.1.4. [Kebutuhan produk](PRD.md) · [Spesifikasi teknis](SPEC.md)
+**Status** — Versi terbit 0.1.4. Model data versi 0.2.0 disetujui. [Kebutuhan produk](PRD.md) · [Spesifikasi teknis](SPEC.md)
 
 ## Catatan lokal dan katalog
 
@@ -152,3 +152,57 @@ erDiagram
 
 - ID pengingat stabil selama siklus servis yang sama. Revisi daftar yang diterima lebih lama diabaikan. Pengingat yang dibatalkan dihapus atau ditandai batal saat revisi terbaru diterima. Status terkirim tetap dikenali saat jadwal siklus yang sama dikirim ulang.
 - Indeks waktu kirim dan status membantu Worker mengambil pengingat yang siap diproses. Penghapusan instalasi juga menghapus pengingat terkait. Data ini mendukung pengingat servis versi pertama. Model sinkronisasi catatan dan pemulihan HP dibahas pada versi berikutnya.
+
+## Model data versi 0.2.0
+
+Satu ruang data mewakili satu profil yang bisa dipakai di beberapa perangkat. D1 menyimpan satu salinan riwayat dengan nomor revisi per ruang. Salinan ini terdiri dari nama panggilan, motor, catatan asli dan interval pribadi mengikuti relasi lokal di atas. IndexedDB menyimpan salinan aktif dan revisi terakhir yang diterima. [Spesifikasi sinkronisasi](SPEC.md#spesifikasi-versi-020)
+
+```mermaid
+erDiagram
+    SYNC_SPACE ||--o{ SYNC_DEVICE : authorizes
+    SYNC_SPACE o|--o{ SYNC_INVITE : approves
+    SYNC_DEVICE o|--o| PUSH_INSTALLATION : registers
+
+    SYNC_SPACE {
+        string id PK
+        json records
+        string recovery_hash UK
+        int revision
+    }
+    SYNC_DEVICE {
+        string id PK
+        string space_id FK
+        string credential_hash
+        string label
+        string push_id UK "Opsional"
+    }
+    SYNC_INVITE {
+        string id PK
+        string proof_hash
+        string label
+        datetime expires
+        string device_id
+        string space_id FK "Kosong sebelum persetujuan"
+        datetime consumed "Opsional"
+    }
+    SYNC_ERASED_DEVICE {
+        string id PK
+        string credential_hash
+    }
+    SYNC_RETIRED_PUSH {
+        string id PK
+    }
+    SYNC_ATTEMPT {
+        string bucket PK
+        datetime expires
+        int count
+    }
+```
+
+### Relasi, integritas, dan siklus penyimpanan
+
+- Pertahankan ID motor dan catatan ketika impor. Riwayat bensin menyimpan angka pengisian asli. Riwayat servis dan patokan menyimpan daftar ID pekerjaan. Worker memeriksa relasi motor, catatan, dan interval sebelum menyimpan salinan.
+- Setiap penulisan salinan memeriksa revisi ruang yang disepakati. D1 menaikkan revisi ketika perubahan diterima. Perangkat membandingkan salinan terakhir yang diterima, catatan terbaru di IndexedDB, dan salinan dari server. Catatan baru dengan ID yang sama diakui sekali. Perbedaan interval dibandingkan per motor dan pekerjaan.
+- Undangan menyimpan bukti browser tujuan. Transaksi penukaran menandai undangan sudah dipakai dan menambahkan perangkat yang berwenang. Hapus undangan dan penghitung percobaan yang kedaluwarsa.
+- Pengikatan instalasi push membutuhkan bukti akses untuk identitas sinkronisasi dan push. Tanda penghapusan berdiri sendiri dan hanya menyimpan ID perangkat serta hash pembanding. Perangkat yang kembali online memakainya untuk membedakan penghapusan dari gangguan jaringan. Penanda push yang dicabut mencegah permintaan lama mengaktifkan jadwal.
+- IndexedDB menyimpan salinan terakhir yang dikonfirmasi dan catatan terbaru dalam transaksi yang sama. Perbedaan keduanya menjadi perubahan tertunda. Preferensi bahasa, pilihan motor aktif, izin push, cache, dan hasil hitung konsumsi serta progres dikelola di perangkat.

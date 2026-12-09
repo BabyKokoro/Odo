@@ -92,3 +92,53 @@ flowchart TD
     Prompt -->|"Back dalam dua detik"| Exit["Android menangani aksi keluar"]
     Prompt -->|"Lewat dua detik"| Home
 ```
+
+## Alur versi 0.2.0
+
+Alur ini mendampingi [kebutuhan versi 0.2.0](PRD.md#kebutuhan-versi-020).
+
+### Diagram sistem 0.2.0
+
+```mermaid
+flowchart LR
+    HP["Odo di HP"] <-->|"Baca dan simpan"| LokalHP["Catatan lokal HP"]
+    Laptop["Odo di laptop"] <-->|"Baca dan simpan"| LokalLaptop["Catatan lokal laptop"]
+    HP <-->|"Sinkron saat online"| Data["Ruang data pribadi"]
+    Laptop <-->|"Sinkron saat online"| Data
+    QR["Kode QR sekali pakai"] --> Hubung["Hubungkan perangkat"]
+    Pulih["Kode pemulihan"] --> Hubung
+    Hubung --> Data
+    Hapus["Hapus dari semua perangkat"] --> Data
+    Data -->|"Status penghapusan saat Odo online"| HP
+    Data -->|"Status penghapusan saat Odo online"| Laptop
+```
+
+Odo menyimpan catatan baru di perangkat. Saat sinkronisasi aktif, catatan dikirim ketika Odo terbuka dan online. Penghapusan semua perangkat membersihkan salinan sinkron dan mencabut akses lama. Setiap perangkat membersihkan salinan dan antreannya saat Odo mengetahui bahwa data sinkron sudah dihapus.
+
+### Diagram pengguna 0.2.0
+
+```mermaid
+flowchart TD
+    Buka["Buka Odo"] --> Tugas{"Apa yang ingin dilakukan?"}
+    Tugas -->|"Pakai HP dan laptop bergantian"| QR["Tampilkan QR di laptop, pindai dari HP"]
+    QR --> Hubung["Konfirmasi perangkat yang akan dihubungkan"]
+    Hubung --> Riwayat{"Perangkat kedua punya riwayat sendiri?"}
+    Riwayat -->|"Ya"| Tahan["Jelaskan pilihan dan simpan kedua riwayat di perangkat masing-masing"]
+    Riwayat -->|"Tidak"| Pakai["Catat seperti biasa, termasuk saat offline"]
+    Tugas -->|"Pindah HP"| Akses{"Masih punya perangkat yang terhubung?"}
+    Akses -->|"Ya"| Sambung["Setujui sambungan HP baru dari perangkat yang masih terhubung"]
+    Akses -->|"Tidak"| Kode["Masukkan kode pemulihan"]
+    Sambung --> Pulih["Muat catatan yang sudah tersinkron"]
+    Kode --> Pulih
+    Pulih --> Pakai
+    Tugas -->|"Hapus data"| Zona["Pengaturan → Zona Bahaya"]
+    Zona --> Pilih{"Pilih cakupan"}
+    Pilih -->|"Perangkat ini"| Lokal["Baca dampak dan ketik HAPUS"]
+    Pilih -->|"Semua perangkat"| Semua["Hubungkan ke internet, baca dampak, lalu ketik HAPUS"]
+    Lokal --> Bersih["Salinan lokal dihapus dan perangkat dilepas"]
+    Semua --> BersihSemua["Salinan sinkron dihapus. Salinan offline menyusul saat Odo dibuka lagi dengan internet"]
+    Tugas -->|"Atur interval"| Ubah["Servis → Atur interval"]
+    Ubah --> Simpan{"Simpan atau Batal?"}
+    Simpan -->|"Simpan"| Baru["Gunakan interval baru"]
+    Simpan -->|"Batal"| Lama["Kembali ke kartu servis dengan interval semula"]
+```

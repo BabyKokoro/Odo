@@ -1,6 +1,6 @@
 # Spesifikasi teknis PWA pencatatan motor
 
-**Status** — Spesifikasi teknis hingga versi 0.1.4 dengan Android sebagai perangkat uji utama. [Kebutuhan produk](PRD.md) · [Alur](ALUR.md) · [Model data](ERD.md)
+**Status** — Versi terbit 0.1.4. Spesifikasi versi 0.2.0 disetujui dengan Cloudflare D1. [Kebutuhan produk](PRD.md) · [Alur](ALUR.md) · [Model data](ERD.md)
 
 ## Arsitektur dan struktur kode
 
@@ -74,3 +74,45 @@ Jarak dihitung dari selisih catatan odometer yang berurutan. Catatan susulan mem
 - Tes browser untuk penyiapan pertama, dua motor yang catatannya terpisah, penyimpanan setelah aplikasi dibuka ulang tanpa internet, dan perpindahan bahasa Indonesia–Inggris. Uji juga pembaruan versi aplikasi tanpa kehilangan catatan IndexedDB.
 - Cek 50% pada 21.500 km dari siklus 20.000–23.000 km, jatuh tempo karena tanggal, rekomendasi yang dikonfirmasi sekali, detail kedua varian saat offline, dan Back ke Beranda dengan CloseWatcher. Tes browser mengemulasikan mode PWA Android. Uji penutupan dengan tombol sistem pada perangkat Android fisik setelah penerbitan.
 - Tes layanan dengan jam uji untuk revisi yang terlambat tiba, jadwal yang dibatalkan, percobaan kirim ulang, dan penolakan pembaruan dari instalasi lain. Verifikasi di Android bahwa notifikasi yang sudah dijadwalkan diterima ketika PWA ditutup. Uji izin ditolak dan perubahan yang dicatat offline lalu terkirim setelah terhubung.
+
+## Spesifikasi versi 0.2.0
+
+Lihat [kebutuhan versi 0.2.0](PRD.md#kebutuhan-versi-020), [alur pengguna](ALUR.md#alur-versi-020), dan [model data sinkronisasi](ERD.md#model-data-versi-020).
+
+### Pilihan penyimpanan dan hosting
+
+| Opsi | Manfaat | Biaya dan batasan |
+| --- | --- | --- |
+| **Cloudflare Workers dan D1 yang ada (dipilih)** | Frontend dan API tetap di alamat Odo. D1 bisa menghapus catatan dan menghentikan pengingat terkait dalam satu transaksi basis data. Aktivasi sinkronisasi memakai QR dan kode pemulihan tanpa pendaftaran akun. | Odo perlu membuat alur persetujuan perangkat dan akses per ruang data. Time Travel memiliki masa retensi menurut paket Cloudflare. |
+| **Cloudflare Workers dan Supabase Postgres** | Postgres menyediakan transaksi SQL dan jalur untuk menambah akun atau kolaborasi pada versi mendatang. | Perlu proyek tambahan, pengaturan akses antarlayanan, dan koordinasi dua basis data saat hapus semua perangkat. Alur QR dan pemulihan tetap perlu dibuat. |
+
+Untuk 0.2.0, pertahankan Vite, TypeScript, dan IndexedDB. Gunakan binding D1 yang sudah menyimpan notifikasi dan tambahkan tabel sinkronisasi lewat migrasi baru. Uji migrasi di basis lokal dan lingkungan pratinjau dengan data contoh. [Transaksi D1](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) · [Retensi D1](https://developers.cloudflare.com/d1/reference/time-travel/) · [Supabase Postgres](https://supabase.com/docs/guides/database/overview)
+
+### Sambungan, pemulihan, dan akses
+
+1. Perangkat sumber menampilkan ringkasan data yang akan disinkronkan. Sesudah pengguna menyetujui, Odo menginisialisasi satu ruang data pribadi dari riwayat perangkat sumber. Gunakan ID catatan yang sudah ada agar pengulangan impor tidak menggandakan data. Ruang siap dibaca perangkat lain setelah impor awal dikonfirmasi lengkap.
+2. Laptop menampilkan QR undangan sementara. HP memindai dengan izin kamera dan menampilkan permintaan persetujuan. Kaitkan undangan dengan browser yang meminta, batasi masa berlaku, dan ubah status persetujuan serta pemakaian dalam transaksi. Ruang baru dapat dibaca oleh browser tujuan setelah persetujuan dan penukaran undangan sekali pakai.
+3. Perangkat tujuan memeriksa IndexedDB sebelum meminta sambungan dan ketika menerapkan hasil impor atau pemulihan. Jika riwayat lokal independen muncul di salah satu pengecekan, pertahankan riwayat itu. Batalkan sambungan yang belum bisa diterapkan dan tampilkan alasan.
+4. Setiap browser yang tersambung memiliki kredensial acak sendiri. Simpan kredensial di IndexedDB untuk permintaan HTTPS ke API Odo pada origin yang sama. Salin kode sambungan secara manual bila kamera tidak dapat dipakai. D1 menyimpan hash pembanding. Worker memeriksa perangkat aktif dan ruang yang terikat pada setiap permintaan. Kredensial sinkronisasi memiliki jalur dan lingkup terpisah dari kredensial Web Push.
+5. Odo membuat kode pemulihan acak berentropi tinggi dan meminta pengguna menyimpannya saat mengaktifkan sinkronisasi. Kode dipakai untuk mendaftarkan perangkat baru dan mengambil catatan yang sudah tersinkron. Server menyimpan hash kode. Gunakan HTTPS, batasi percobaan undangan dan pemulihan, dan kirim kode di isi permintaan. Hindari pemuatan skrip pihak ketiga. Terapkan Content Security Policy yang membatasi skrip ke aset Odo serta pembatasan akses kamera. Respons API bersifat privat dengan `Cache-Control: no-store`. Service worker hanya menyimpan aset aplikasi.
+
+### Sinkronisasi dan konflik
+
+- Tulis data pengguna dan perubahan yang menunggu sinkron dalam satu transaksi IndexedDB. Pembaruan skema lokal mempertahankan catatan, interval, bahasa, dan langganan notifikasi 0.1.4. Saat mode lokal dipakai, IndexedDB tetap menjadi sumber catatan. Saat sinkron aktif, D1 menyimpan salinan data yang sudah diterima.
+- Saat aplikasi dibuka atau kembali aktif dan online, kirim perubahan lalu tarik perubahan yang masuk dari perangkat lain. Kirim perubahan setelah penyimpanan lokal pada perangkat yang sedang online. Pertahankan ID catatan dan revisi yang terakhir diterima. Antrean dihitung dari selisih antara catatan terkini dan salinan terakhir yang dikonfirmasi. Percobaan ulang memakai ID catatan yang sama.
+- Worker memvalidasi model, relasi, dan urutan odometer menggunakan aturan domain yang dipakai pencatatan lokal. Untuk catatan baru yang berdiri sendiri dan valid, terima keduanya walaupun berasal dari dua perangkat. Jika perubahan bertentangan, pertahankan salinan lokal yang belum bisa diterima dan tampilkan alasan sinkronisasi tertunda. Bandingkan perubahan interval per motor dan pekerjaan. Jika dua perangkat mengubah interval yang sama ke nilai berbeda, pertahankan perubahan lokal dan beri status perlu dicek.
+- D1 menyimpan satu salinan JSON per ruang dengan revisi yang naik. Saat menulis, Worker memeriksa revisi ruang dalam kondisi SQL agar dua penulisan serentak tidak saling menimpa. Terapkan hasil dan revisi dalam satu transaksi IndexedDB. Versi awal membatasi satu permintaan sinkron ke 1,2 MB serta 30 perangkat per ruang. Saat masih ada operasi yang tertahan, tampilkan status yang menunjukkan masih ada catatan lokal. Hitung ringkasan, progres, dan pengingat dari data sumber setelah pembaruan diterapkan.
+- Nama panggilan, motor, catatan odometer, pengisian bensin, catatan dan patokan servis, serta interval pribadi masuk ke sinkronisasi. Pilihan bahasa, motor yang sedang dibuka, izin notifikasi, dan kesiapan offline berlaku per perangkat.
+
+### Penghapusan
+
+- **Perangkat ini.** Setelah konfirmasi, hentikan sinkronisasi dan bersihkan catatan serta antrean di IndexedDB dalam satu transaksi. Bersihkan jadwal notifikasi perangkat tersebut. Jika offline, simpan hanya informasi yang diperlukan untuk mencabut akses instalasi lama saat Odo kembali online. Sebarkan perubahan ke tab Odo lain. Setiap operasi yang sedang berjalan memeriksa kembali identitas sambungan sebelum menerapkan hasilnya.
+- **Semua perangkat.** Terima permintaan dari perangkat yang masih berwenang dan online. Gunakan bukti penghapusan yang terkait dengan perangkat untuk mengakui percobaan ulang. Dalam satu transaksi D1, hapus salinan aktif, hapus undangan dan kredensial pemulihan, hentikan jadwal push yang terkait, dan simpan tanda penghapusan minimal agar perangkat lama dapat menerima konfirmasi yang bisa diverifikasi. Hapus data lokal setelah konfirmasi diterima.
+- Saat perangkat yang sempat offline kembali membuka Odo dengan internet, cek status akses sebelum mengunggah perubahan. Tanda penghapusan yang cocok dengan kredensial lamanya memicu pembersihan salinan dan antrean lokal. Kesalahan jaringan atau autentikasi biasa ditangani sebagai gangguan sambungan. Kombinasi transaksi dan pemeriksaan identitas mencegah respons lama atau permintaan ulang memulihkan data yang dihapus.
+- Layanan menghentikan penjadwalan push pada instalasi yang dinonaktifkan. Pesan yang sudah diserahkan ke penyedia push bisa tiba setelah penghapusan. Riwayat internal Time Travel Cloudflare dapat tersedia selama masa retensi paket. Pengguna kehilangan akses pemulihan melalui Odo segera setelah penghapusan dikonfirmasi. Prosedur pemulihan operasional penyedia harus mempertahankan keputusan penghapusan. [Retensi D1](https://developers.cloudflare.com/d1/reference/time-travel/)
+
+### Tampilan, modul, dan verifikasi
+
+- Antarmuka mengambil nomor versi dari paket build yang sedang berjalan. Panel kiri laptop dan header HP memakai posisi lekat saat konten digulir. Pertahankan ruang aman dan akses keyboard ketika panel berisi menu lebih tinggi dari layar. **Batal** menutup editor interval, membuang isian, dan mengembalikan fokus ke tombol pembuka.
+- Gunakan `src/store.ts` untuk transaksi lokal dan migrasi. `src/sync.ts` mengelola antrean, sambungan, status, dan pemulihan. `src/sync-data.ts` membatasi isi catatan dan menggabungkan salinan. `src/qr.ts` memindai QR secara lokal. Handler sinkronisasi Worker memvalidasi akses dan transaksi D1. Alur UI tetap memakai render dan navigasi Odo. Jadwal push dihitung ulang setelah hasil sinkronisasi masuk.
+- Tes integrasi layanan mencakup undangan kedaluwarsa, penukaran ganda, pemisahan ruang data, migrasi, konflik catatan, pengulangan operasi, penghapusan atomik, dan penolakan permintaan lama. Tes dua konteks browser memeriksa impor awal, pencatatan offline dan sinkron ulang, pemulihan, pembersihan setelah hapus semua, posisi versi saat digulir, serta Batal. Cek kamera dan notifikasi pada HP Android fisik.

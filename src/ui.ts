@@ -1,3 +1,6 @@
+import { version } from '../package.json';
+import { recordsOf, sameRecords } from './sync-data.ts';
+import type { SyncView } from './sync.ts';
 import { fuelTypes, gearOilGuidance, models, modelFor, tasks, yamahaAerox, yamahaAeroxManual, yamahaOil } from './catalog.ts';
 import { fuelHistory, localDate, odoEntries, remainingKm, serviceStatuses } from './domain.ts';
 import type { ServiceStatus, ServiceState } from './domain.ts';
@@ -50,7 +53,7 @@ const form = (kind: string, body: string) =>
   `<form class="form" data-form="${kind}">${alert}${body}</form>`;
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
 
-export type Route = 'home' | 'garage' | 'vehicle' | 'detail' | 'odometer' | 'fuel' | 'recap' | 'service' | 'visit' | 'settings';
+export type Route = 'home' | 'garage' | 'vehicle' | 'detail' | 'odometer' | 'fuel' | 'recap' | 'service' | 'visit' | 'settings' | 'sync';
 export type PushView = 'off' | 'on' | 'waiting' | 'denied' | 'unavailable';
 export const tr = (locale: Locale, id: string, en: string) => locale === 'id' ? id : en;
 export const taskLabel = (locale: Locale, task: { idName: string; enName: string }) => tr(locale, task.idName, task.enName);
@@ -64,9 +67,10 @@ export interface ViewModel {
   search: string;
   notice: string;
   modelId: string;
+  sync: SyncView;
 }
 
-export function renderView({ state, route, offlineReady, online, push, search, notice, modelId }: ViewModel): string {
+export function renderView({ state, route, offlineReady, online, push, search, notice, modelId, sync }: ViewModel): string {
   const locale = state.locale;
   const t = (id: string, en: string) => tr(locale, id, en);
   const num = (number: number, places = 0) => new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US', { maximumFractionDigits: places }).format(number);
@@ -123,16 +127,18 @@ export function renderView({ state, route, offlineReady, online, push, search, n
   };
   const formatNumberInput = (metres: number | null | undefined) => metres == null ? '' : num(metres / 1000, 3);
 
-  if (!state.profile) return `<main class="startup profile"><div class="profile-shell"><aside class="profile-hero">${logo}</aside>${
+  if (!state.profile && route!=='sync') return `<main class="startup profile"><div class="profile-shell"><aside class="profile-hero">${logo}</aside>${
     card('', logo + '<h1>' + t('Nama panggilan','Your nickname') + '</h1>' + form('profile',
       field(t('Nama panggilan','Nickname'),'name','',{ maxLength:40 }) + language()
-      + button(t('Lanjut','Continue'),undefined,'primary action')), 'profile-card')
+      + button(t('Lanjut','Continue'),undefined,'primary action'))
+      + '<div class="control-group">'+button(t('Pulihkan data','Restore data'),'go:sync:restore','secondary')
+      + button(t('Tampilkan QR','Show QR'),'sync:invite','secondary')+'</div>', 'profile-card')
   }</div></main>`;
 
   const navLinks = [
     ['home',t('Beranda','Home')], ['fuel',t('Bensin','Fuel')], ['service',t('Servis','Service')], ['settings',t('Pengaturan','Settings')],
   ] as const;
-  const currentNav = route === 'recap' ? 'fuel' : route === 'visit' ? 'service' : ['garage','vehicle','detail','odometer'].includes(route) ? 'home' : route;
+  const currentNav = route === 'sync' ? 'settings' : route === 'recap' ? 'fuel' : route === 'visit' ? 'service' : ['garage','vehicle','detail','odometer'].includes(route) ? 'home' : route;
   const nav = () => navLinks.map(([id,label]) => `<a class="navitem ${id === currentNav ? 'active' : ''}" href="#${id}" ${id === currentNav ? 'aria-current="page"' : ''}>${icon(id)}<span>${escape(label)}</span></a>`).join('');
   const vehicleHint = selectedVehicle ? `<span class="header-note">${escape(selectedVehicle.label)}</span>` : '';
   const art = `<div class="gallery"><img src="/images/aerox.webp" alt="${t('Ilustrasi Aerox merah-hitam','Illustration of a red and black Aerox')}"><small class="caption">${t('Ilustrasi motor','Motorcycle illustration')}</small></div>`;
@@ -299,7 +305,7 @@ export function renderView({ state, route, offlineReady, online, push, search, n
             + (rule ? `<small>${t('Jadwal rutin bawaan','Default recurring interval')} · ${intervalText(rule.repeat)}</small>` : '')
             + '<div class="two">' + field(t('Jarak','Distance'),'km',status.interval?.km ? num(status.interval.km) : '',{required:false,decimal:true,suffix:'km'})
             + field(t('Waktu','Time'),'months',String(status.interval?.months ?? ''),{required:false,decimal:true,suffix:t('bulan','months')}) + '</div>'
-            + `<div class="control-group">${button(t('Simpan interval','Save interval'),undefined,'primary','check')}
+            + `<div class="control-group">${button(t('Simpan interval','Save interval'),undefined,'primary','check')}${button(t('Batal','Cancel'),'interval:cancel:'+id,'secondary')}
               ${saved ? `<button type="submit" class="secondary" data-reset-interval>${t('Pakai jadwal bawaan','Use default schedule')}</button>` : ''}</div>`)}
           ${recommendation}</section>` : '';
       return `<article class="card service-task"><div class="service-line"><div><strong>${escape(taskTitle)}</strong>
@@ -347,10 +353,99 @@ export function renderView({ state, route, offlineReady, online, push, search, n
           : button(t('Aktifkan notifikasi','Enable notifications'),'push:on','secondary')}</div>`)}</div>`,
       card(t('Penyimpanan perangkat','Device storage'),`<strong data-offline-status>${offlineLabel}</strong><small>${t('Catatan disimpan di perangkat ini.','Records are stored on this device.')}</small>`
        ),
-    );
+    ) + card(t('Sinkronisasi perangkat','Device sync'),row(
+      syncStatus(),t('Pakai catatan yang sama di beberapa perangkat.','Use the same records across devices.'),
+      button(t('Buka sinkronisasi','Open sync'),'go:sync','secondary'),
+    ),'sync-card') + dangerZone();
   }
 
-  const activeRoute = !selectedVehicle && route !== 'settings' ? 'vehicle' : route;
+  const controls=(...items: string[])=>'<div class="control-group">'+items.join('')+'</div>';
+  const cancel=(destination='sync')=>button(t('Batal','Cancel'),'go:'+destination,'secondary');
+
+  function syncStatus() {
+    if (!state.sync) return t('Mode lokal','Local mode');
+    if (state.sync.erasing) return t('Menunggu konfirmasi penghapusan','Waiting for deletion confirmation');
+    if (sync.status==='conflict') return t('Perlu dicek · perubahan tersimpan lokal','Needs review · changes are saved locally');
+    if (!online || sync.status!=='ready' || !sameRecords(state.sync.base,recordsOf(state))) {
+      return t('Menunggu sinkronisasi','Waiting to sync');
+    }
+    return t('Tersinkron','Synced');
+  }
+
+  function dangerZone() {
+    const local=t('Hapus data di perangkat ini','Delete data on this device');
+    const all=t('Hapus data dari semua perangkat','Delete data from all devices');
+    const localDetail=t('Catatan lokal yang belum tersinkron akan hilang.','Local changes that have not synced will be lost.');
+    const allDetail=t('Menghapus salinan sinkron. Perangkat offline dibersihkan saat Odo dibuka lagi dengan internet.','Deletes the synced copy. Offline devices clear their copy when Odo opens online again.');
+    const active=search==='erase-local' || search==='erase-all';
+    const scope=search==='erase-all' ? 'all' : 'local';
+    const eligible=scope==='local' || !!state.sync && online;
+    const title=scope==='local' ? local : all;
+    const reason=scope==='local'
+      ? t('Salinan lokal dan perubahan yang belum tersinkron akan hilang. Catatan yang sudah tersinkron bisa dipulihkan.','This device’s copy and unsynced changes will be lost. Synced records can be restored.')
+      : t('Salinan sinkron tidak bisa dipulihkan lewat Odo. Perangkat offline dibersihkan saat Odo dibuka lagi dengan internet.','The synced copy cannot be restored through Odo. Offline devices clear their copy when Odo opens online again.');
+    const dialog=active ? `<dialog class="delete-dialog" aria-labelledby="delete-title" data-delete-dialog><h2 id="delete-title">${title}</h2>
+      <p class="delete-impact">${reason}</p>${eligible ? form('erase',hidden('scope',scope)+field(
+        t('Ketik HAPUS untuk mengonfirmasi','Type HAPUS to confirm'),'confirmation','',{maxLength:5})
+        + controls(cancel('settings'),`<button type="submit" class="primary" disabled>${title}</button>`))
+        : '<p>'+t('Sambungkan ke internet untuk menghapus semua data.','Connect to the internet to delete all data.')+'</p>'+controls(cancel('settings'))}</dialog>` : '';
+    return `<section class="card danger-zone" aria-label="${t('Zona Bahaya','Danger Zone')}"><h2>${t('Zona Bahaya','Danger Zone')}</h2>
+        ${row(local,localDetail,button(t('Hapus data','Delete data'),'go:settings:erase-local','secondary danger-button'))}
+        ${row(all,state.sync ? allDetail : t('Tersedia setelah sinkronisasi aktif.','Available after sync is enabled.'),
+          state.sync ? button(t('Hapus semua data','Delete all data'),'go:settings:erase-all','secondary danger-button') : '')}
+      </section>` + dialog;
+  }
+
+  function syncPage() {
+    const settings=button(t('Kembali','Back'),state.profile?'go:settings':'go:home','secondary');
+    const title=(id: string,en: string)=>page(t(id,en),settings);
+    const recoveryButton=button(t('Pulihkan data','Restore data'),'go:sync:restore','secondary');
+    switch (search) {
+      case 'restore':
+        return title('Pulihkan data','Restore data') + card(t('Kode pemulihan','Recovery code'),
+          '<p>'+t('Gunakan kode yang sudah kamu simpan untuk mengambil catatan yang tersinkron.','Use your saved recovery code to retrieve synced records.')+'</p>'
+          + form('restore',field(t('Kode pemulihan','Recovery code'),'recovery','',{maxLength:80})
+          + controls(button(t('Pulihkan catatan','Restore records')),cancel())), 'sync-card');
+      case 'invite':
+        if (!sync.invite) break;
+        return title('Sambungkan perangkat','Connect device') + card(t('QR untuk perangkat ini','QR for this device'),
+          `<div class="qr-layout"><img class="qr-image" width="224" height="224" src="${escape(sync.invite.image)}" alt="${t('QR sambungan','Connection QR')}">
+          <div><p>${t('Di perangkat yang berisi catatan, buka Sinkronisasi perangkat dan pilih Pindai QR.','On the device with your records, open Device sync and select Scan QR.')}</p>
+          <small>${t('Kode sambungan sekali pakai, berlaku lima menit.','Single-use connection code, valid for five minutes.')}</small>
+          <code class="pair-code">${escape(sync.invite.code)}</code>
+          ${controls(button(t('Buat QR baru','New QR'),'sync:invite','secondary'),cancel())}</div></div>`,'sync-card');
+      case 'scan':
+        return title('Pindai QR','Scan QR') + card(t('Sambungkan perangkat baru','Connect a new device'),
+          '<p>'+t('Buka Tampilkan QR pada perangkat yang ingin disambungkan.','Open Show QR on the device you want to connect.')+'</p>'
+          + '<video class="qr-video" playsinline muted hidden></video>'
+          + controls(button(t('Aktifkan kamera','Enable camera'),'sync:camera'),cancel())
+          + form('pair-code',field(t('Atau masukkan kode sambungan','Or enter the connection code'),'invite','',{maxLength:40})
+          + button(t('Periksa perangkat','Check device'),undefined,'secondary')),'sync-card');
+      case 'approve':
+        if (!sync.confirmation) break;
+        return title('Setujui sambungan','Approve connection') + card(sync.confirmation.label,
+          '<p>'+t('Perangkat ini bisa melihat dan menambahkan catatan motor setelah disetujui.','After approval this device can view and add motorcycle records.')+'</p>'
+          + controls(button(t('Sambungkan perangkat','Connect device'),'sync:approve'),cancel()),'sync-card');
+      case 'recovery':
+        if (!sync.recovery) break;
+        return title('Simpan kode pemulihan','Save recovery code') + card(t('Untuk pindah perangkat','For a new device'),
+          '<p>'+t('Simpan di tempat yang aman. Kode ini bisa memberi akses ke catatan yang sudah tersinkron.','Keep it in a safe place. This code gives access to synced records.')+'</p>'
+          + `<code class="recovery-code">${escape(sync.recovery)}</code>`
+          + controls(button(t('Sudah kusimpan','I saved it'),'sync:saved')),'sync-card');
+    }
+    return title('Sinkronisasi perangkat','Device sync')
+      + (state.sync ? card(syncStatus(),
+        sync.devices.map(device=>row(device.label,device.id===state.sync?.id?t('Perangkat ini','This device'):'')).join('')
+        + controls(button(t('Pindai QR','Scan QR'),'go:sync:scan'),button(t('Sinkronkan sekarang','Sync now'),'sync:now','secondary'))
+        + (!sync.recovery ? '' : controls(button(t('Lihat kode pemulihan','View recovery code'),'go:sync:recovery','secondary'))),'sync-card')
+      : card(t('Sambungkan HP dan laptop','Connect phone and laptop'),
+        '<p>'+t('Sinkronkan nama panggilan, motor, kilometer, bensin, dan servis dengan Cloudflare.','Sync your nickname, motorcycles, mileage, fuel, and service records with Cloudflare.')+'</p>'
+        + (state.vehicles.length ? controls(button(t('Aktifkan sinkronisasi','Enable sync'),'sync:create'))
+          : controls(button(t('Tampilkan QR','Show QR'),'sync:invite'),recoveryButton))
+        + (state.vehicles.length ? '<small class="meta">'+t('Perangkat baru bergabung dari kondisi tanpa catatan.','New devices join with an empty history.')+'</small>' : ''),'sync-card'));
+  }
+
+  const activeRoute = !selectedVehicle && route!=='settings' && route!=='sync' ? 'vehicle' : route;
   const body = activeRoute === 'vehicle' ? vehiclePage()
     : activeRoute === 'detail' ? vehicleDetails(selectedVehicle!)
     : activeRoute === 'garage' ? page(t('Garasi','Garage'),button(t('Tambah motor','Add motorcycle'),'go:vehicle','primary','plus'))
@@ -364,6 +459,7 @@ export function renderView({ state, route, offlineReady, online, push, search, n
     : activeRoute === 'service' ? servicePage(selectedVehicle!)
     : activeRoute === 'visit' ? visitPage()
     : activeRoute === 'settings' ? settingsPage()
+    : activeRoute === 'sync' ? syncPage()
     : homePage(selectedVehicle!);
-  return `<div class="app"><aside class="rail">${logo}<nav class="navi" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav></aside><div><div class="mobilebar">${logo}${connection}</div><main class="pane">${notice ? `<div class="callout" role="status">${escape(notice)}</div>` : ''}${body}</main></div><nav class="bottom" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav><div class="back-toast" role="status" data-exit-toast hidden>${t('Tekan sekali lagi untuk keluar aplikasi','Press back again to exit')}</div></div>`;
+  return `<div class="app"><aside class="rail">${logo}<nav class="navi" aria-label="${t('Menu utama','Main menu')}"> ${nav()}</nav><footer class="rail-footer"><small>v${version}</small></footer></aside><div><div class="mobilebar">${logo.replace('<span>Odo</span>','<span>Odo<small class="mobile-version">v'+version+'</small></span>')}${connection}</div><main class="pane">${notice ? `<div class="callout" role="status">${escape(notice)}</div>` : ''}${body}</main></div><nav class="bottom" aria-label="${t('Menu utama','Main menu')}">${nav()}</nav><div class="back-toast" role="status" data-exit-toast hidden>${t('Tekan sekali lagi untuk keluar aplikasi','Press back again to exit')}</div></div>`;
 }

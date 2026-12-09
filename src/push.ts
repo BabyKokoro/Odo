@@ -1,6 +1,7 @@
 import { tasks } from './catalog.ts';
 import { localDate, odoEntries, serviceStatuses } from './domain.ts';
 import { readState, updateState } from './store.ts';
+import { runSync, syncView } from './sync.ts';
 import type { State } from './types.ts';
 import type { PushView } from './ui.ts';
 
@@ -91,8 +92,14 @@ async function buildJobs(state: State) {
 }
 
 async function sync() {
-  const state=await readState();
+  let state=await readState();
   if (!state.push || !navigator.onLine || !supported()) return;
+  if (state.sync) {
+    const id=state.sync.id;
+    await runSync();
+    state=await readState();
+    if (state.sync?.id!==id || state.sync.erasing || !state.push || syncView.status==='error') return;
+  }
   if (!publicKey) await preparePush();
   if (!publicKey) return;
   const registration=await navigator.serviceWorker.getRegistration();
@@ -121,6 +128,7 @@ async function sync() {
     }
   });
   pending=false;
+  if (state.sync) void runSync();
 }
 
 export function refreshPush(): Promise<void> {

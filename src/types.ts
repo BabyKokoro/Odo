@@ -1,3 +1,5 @@
+import type { DeviceKey, SyncState } from './sync-data.ts';
+
 export type Locale = 'id' | 'en';
 
 export interface Profile {
@@ -55,6 +57,11 @@ export interface State {
   vehicles: Vehicle[];
   entries: Entry[];
   push?: PushState;
+  generation?: string;
+  activation?: DeviceKey & {recovery:string};
+  recoveryToSave?: string;
+  sync?: SyncState & { erasing?: boolean };
+  disconnect?: {kind: 'leave'|'retire-push';device: DeviceKey}[];
 }
 
 export interface Task {

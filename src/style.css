@@ -118,3 +118,30 @@ input[type=checkbox]:checked::before{content:"✓";color:white;font-size:15px;fo
   .hero-actions button{padding-inline:10px;font-size:12px}
   .service-task{padding:13px}
 }
+
+.rail{position:sticky;top:0;height:100dvh;min-height:0;overflow-y:auto}
+.rail-footer{margin-top:auto;padding:14px 8px 0;border-top:1px solid #51484b}
+.rail-footer small{color:#c3bab6;font-weight:700;letter-spacing:.035em}
+.mobile-version{margin-top:2px;letter-spacing:.02em;font-weight:700}
+.sync-card,.danger-zone{width:min(100%,68ch);margin-top:16px}
+.sync-card form{margin-top:12px}
+.sync-card .list-row button,.danger-zone .list-row button{flex-shrink:0}
+.danger-zone{background:#fffaf7;border-color:#e8c8c5}
+.danger-zone h2,.danger-button{color:#9f2630}
+.danger-button{border-color:#e2b9b5}
+.delete-dialog{width:min(100% - 32px,480px);max-height:calc(100dvh - 32px);padding:22px;color:var(--ink);background:var(--paper);border:1px solid #e8c8c5;border-radius:20px}
+.delete-dialog::backdrop{background:#201f2080}
+.delete-impact{margin:12px 0;padding:12px;border-radius:10px;background:#f8e1df;color:#81242c}
+.delete-dialog .control-group{justify-content:flex-end}
+.delete-dialog button:disabled{cursor:not-allowed}
+.qr-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px;align-items:center}
+.qr-image,.qr-video{max-width:100%;border:1px solid var(--line);border-radius:12px}
+.qr-video{width:min(360px,100%);margin-top:12px}
+.pair-code,.recovery-code{display:block;width:fit-content;background:var(--canvas);padding:10px 12px;margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:919px){
+  .mobilebar{position:sticky;top:0;z-index:5;height:calc(61px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+  .mobilebar .brand>span{line-height:.96}
+  .danger-zone .list-row,.sync-card .list-row:has(button){align-items:flex-start;flex-direction:column}
+  .qr-layout{grid-template-columns:minmax(0,1fr)}
+  .qr-image{justify-self:center}
+}
