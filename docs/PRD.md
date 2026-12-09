@@ -1,6 +1,6 @@
 # PRD Odo
 
-**Status** — Kebutuhan produk hingga versi 0.1.4.
+**Status** — Kebutuhan produk hingga versi 0.1.4. Cakupan versi 0.2.0 sudah disetujui.
 
 ## Tujuan dan pengguna
 
@@ -52,7 +52,7 @@ Pengguna pertama adalah pemilik proyek. Katalog awal mencakup Yamaha All New Aer
 | --- | --- |
 | 0.1.0 | Pencatatan offline, pemeriksaan jadwal servis otomatis, rekap konsumsi per periode pengisian, dan Web Push untuk Android. |
 | 0.1.4 | Detail motor offline, katalog interval Yamaha Indonesia, bar progres servis, status koneksi, nama Odo, serta perilaku Back pada PWA Android. |
-| 0.2.0 | Sambungkan HP dan laptop lewat QR, pakai catatan yang sama secara bergantian, dan pulihkan catatan saat ganti HP atau data lokal terhapus. Catatan offline perlu tersinkron sebelum bisa dipulihkan dari perangkat lain. |
+| 0.2.0 | Sinkronisasi HP dan laptop lewat QR, pemulihan data, Zona Bahaya, nomor versi, navigasi yang tetap terlihat saat digulir, dan tombol Batal pada pengaturan interval. |
 | 0.3.0 | Rekap bulanan per motor, mulai dari jarak tempuh, pengeluaran bensin, konsumsi, dan riwayat servis. |
 
 Cadangan dan pemulihan lewat file tetap menjadi kandidat untuk dibahas sesuai kebutuhan.
@@ -64,5 +64,39 @@ Cadangan dan pemulihan lewat file tetap menjadi kandidat untuk dibahas sesuai ke
 - Setiap kartu servis menunjukkan interval bawaan otomatis atau pilihan pengguna. Kartu penggantian V-belt memakai 25.000 km atau 24 bulan sebagai bawaan. Pengguna bisa mengubah atau memulihkan interval di kemudian hari.
 - Odometer 21.500 km menempatkan motor di 50% pada jadwal dari 20.000 ke 23.000 km. Jadwal tetap jatuh tempo jika tanggal batas tercapai lebih dahulu. Jadwal yang hanya memiliki patokan tanggal menampilkan progres waktu.
 - PWA di Chrome Android menangani Back dari layar selain Beranda dengan kembali ke Beranda. Back pertama di Beranda menampilkan pesan. Back berikutnya dalam dua detik diserahkan ke Android.
+
+## Kebutuhan versi 0.2.0
+
+**Tujuan.** Satu pengguna bisa bergantian mencatat di HP Android dan laptop, tetap bisa mencatat offline, dan membawa catatan yang sudah tersinkron saat ganti perangkat.
+
+| Bagian | Kebutuhan pengguna |
+| --- | --- |
+| Sambungkan perangkat | Dari Pengaturan, pengguna bisa menampilkan QR sekali pakai di laptop, memindainya di HP, dan mengonfirmasi perangkat yang akan disambungkan. Odo menjelaskan data apa yang akan disimpan untuk sinkronisasi sebelum mengaktifkannya. Pengguna bisa tetap memakai mode lokal tanpa membuat akun. |
+| Sinkronisasi | Sinkronkan nama panggilan, daftar motor, kilometer, bensin, riwayat dan patokan servis, serta interval pilihan. Izin notifikasi dan pilihan bahasa berlaku per perangkat. Tampilkan status sinkron terpisah dari bulatan online. |
+| Pemulihan | Perangkat yang masih terhubung bisa menyetujui sambungan ke perangkat baru. Jika semua perangkat hilang, pengguna bisa memulihkan catatan yang sudah tersinkron dengan kode pemulihan yang sebelumnya disimpan. |
+| Zona Bahaya | Di bagian bawah Pengaturan, sediakan **Hapus data di perangkat ini** dan **Hapus data dari semua perangkat**. Tampilkan dampak tindakan yang dipilih. Konfirmasi baru aktif setelah pengguna mengetik **HAPUS**. Pengguna bisa membatalkan dari dialog. |
+| Nomor versi dan navigasi | Tampilkan nomor versi yang sedang berjalan di kaki panel kiri laptop dan di bawah nama Odo pada header HP. Panel kiri laptop dan header HP tetap terlihat saat konten utama digulir. Logo dan indikator koneksi tetap terlihat pada header HP. |
+| Atur interval | Tampilkan **Batal** di sebelah **Simpan interval**. Batal menutup formulir dan membuang perubahan yang belum disimpan. Jadwal yang sudah aktif tetap berlaku. |
+
+### Aturan data dan batasan
+
+- Catatan yang ada sejak versi 0.1.4 tetap bisa dibaca setelah pembaruan. Odo mulai mengunggah catatan ketika pengguna mengaktifkan sinkronisasi.
+- Untuk sambungan awal, satu perangkat menjadi sumber riwayat dan perangkat kedua bergabung dari kondisi kosong. Jika perangkat kedua punya riwayat tersendiri, Odo menjelaskan situasinya dan menahan penyambungan. Ini menjaga kedua riwayat saat pengguna menentukan data yang ingin dipakai.
+- Catatan offline tetap tersimpan di perangkat dan dikirim saat Odo kembali aktif dengan internet. Status **Tersinkron** muncul setelah layanan menerima catatan. Saat ada kendala pada catatan tertentu, Odo menunjukkan bahwa catatan itu masih tersimpan lokal dan belum bisa tersinkron.
+- **Hapus data di perangkat ini** membersihkan catatan lokal dan memutus sambungan perangkat itu. Catatan yang belum tersinkron hilang. Catatan yang sudah tersinkron tetap bisa dipulihkan.
+- **Hapus data dari semua perangkat** membutuhkan internet. Odo menyatakan penghapusan berhasil setelah layanan mengonfirmasi bahwa salinan sinkron sudah dihapus dan akses lama dicabut. Perangkat yang offline masih bisa memiliki salinan sampai Odo dibuka lagi dengan internet. Saat itu Odo menghapus salinan dan antrean lama sebelum sinkronisasi dapat berjalan.
+- Sinkronisasi 0.2.0 untuk satu pengguna di beberapa perangkat. Berbagi akses dengan pasangan, penggabungan dua riwayat lokal, koreksi catatan lama, biaya per kilometer, serta cadangan lewat file menjadi bahasan versi berikutnya.
+
+### Kriteria penerimaan versi 0.2.0
+
+1. Riwayat motor di HP muncul di laptop setelah sambungan disetujui. Catatan baru dari laptop muncul di HP. Jika QR kedaluwarsa atau sudah dipakai, pengguna bisa meminta QR baru.
+2. Saat HP offline, catatan baru tetap dapat dibuka. Saat Odo online kembali, catatan muncul satu kali di laptop walau sinkronisasi perlu diulang. Ringkasan kilometer, konsumsi, dan jadwal servis memakai catatan yang sama setelah sinkron.
+3. HP baru bisa memulihkan riwayat yang sudah tersinkron dengan persetujuan perangkat lama atau kode pemulihan. Catatan yang masih tersimpan lokal di HP yang hilang tidak ikut dipulihkan.
+4. Kedua pilihan penghapusan menampilkan dampak yang sesuai dan menunggu kata **HAPUS**. Batal menutup dialog dan menjaga data. Hapus lokal mempertahankan salinan sinkron dan riwayat di perangkat lain. Jika layanan belum mengonfirmasi hapus semua, Odo belum menampilkan status berhasil.
+5. Setelah hapus semua berhasil, kode pemulihan lama tidak membuka data. Saat perangkat offline membuka Odo dengan internet lagi, salinan dan perubahan lokal lama dibersihkan. Riwayat lama tidak muncul kembali di perangkat lain.
+6. Pada ukuran HP dan laptop, versi yang sedang berjalan tetap terlihat saat pengguna menggulir halaman Servis. Membuka kembali formulir interval setelah menekan **Batal** menampilkan nilai sebelum diedit.
+7. Label sinkronisasi, kedua pilihan penghapusan, pesan dampak, dan tombol Batal tersedia dalam Bahasa Indonesia dan Inggris. Bahasa awal tetap Indonesia.
+
+[Diagram sistem dan pengguna versi 0.2.0](ALUR.md#alur-versi-020).
 
 Lihat [alur sistem dan pengguna](ALUR.md), [spesifikasi teknis](SPEC.md), [model data](ERD.md), [rujukan servis Aerox](SERVIS-AEROX.md), dan [draf desain](DESIGN.md).

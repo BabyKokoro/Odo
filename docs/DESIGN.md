@@ -1,6 +1,6 @@
 # Desain Odo
 
-**Status** — Pedoman tampilan versi 0.1.4. [Tangkapan layar 0.1.4](design/odo-0.1.4-aplikasi.pdf) · [Pratinjau yang disetujui](design/odo-0.1.4-pratinjau.pdf)
+**Status** — Pedoman tampilan versi 0.1.4. Tampilan 0.2.0 mengikuti pratinjau yang disetujui. [Tangkapan layar 0.1.4](design/odo-0.1.4-aplikasi.pdf) · [Pratinjau yang disetujui](design/odo-0.1.4-pratinjau.pdf)
 
 ## Identitas
 
@@ -67,5 +67,22 @@ Pratinjau memakai data contoh. Motor yang berada di tengah bar menggambarkan pro
 Tangkapan layar aplikasi versi 0.1.0 diambil menggunakan Chromium pada ukuran HP 390 × 844 dan laptop 1280 × 860. Entri pada tangkapan layar adalah data contoh dari tes browser. Pilihan bahasa Inggris juga diuji dalam aplikasi.
 
 Tangkapan layar versi 0.1.4 memakai build produksi lokal pada ukuran yang sama. Beranda dan Servis memperlihatkan contoh siklus oli di 21.500 km. Back memperlihatkan pesan pada pengujian CloseWatcher di Chromium dengan mode Android terpasang yang diemulasikan.
+
+## Pratinjau versi 0.2.0
+
+Pertahankan warna, tipografi, dan navigasi Odo. Baris pengaturan baru mengikuti kartu yang sudah ada. Satu tindakan utama berwarna merah per layar. Tautan **Kembali** dan tombol **Batal** memakai tampilan sekunder. [PDF pratinjau HP dan laptop](design/odo-0.2.0-pratinjau.pdf) · [Tangkapan layar build 0.2.0](design/odo-0.2.0-aplikasi.pdf)
+
+| Layar | Tampilan dan tindakan |
+| --- | --- |
+| Pengaturan | Tambahkan kartu **Sinkronisasi perangkat** di atas **Zona Bahaya**. Status sinkronisasi berupa teks, terpisah dari bulatan koneksi. Di layar sinkronisasi, satu kartu berisi tindakan menyambungkan perangkat dan satu kartu berisi tindakan pemulihan. |
+| Sambungkan perangkat | Laptop menampilkan QR di permukaan putih berjarak aman. Tampilkan langkah memindai dengan HP dan label sekali pakai. HP membuka pemindai ketika pengguna memilih **Pindai QR**. Jika undangan kedaluwarsa, sediakan tindakan membuat QR baru. |
+| Setujui sambungan | Tampilkan nama dan jenis perangkat yang meminta akses. Jelaskan bahwa perangkat yang disetujui dapat membaca dan menambah catatan. Jika perangkat tujuan punya riwayat lokal sendiri, tampilkan alasan penundaan dan beri jalan kembali ke pengaturan sinkronisasi. |
+| Kode pemulihan | Setelah sinkronisasi awal berhasil, jelaskan fungsi kode dan minta pengguna menyimpannya. Di pratinjau, label **Kode contoh** membedakannya dari kode yang dipakai pada aplikasi. Tampilkan kode dengan angka dan huruf yang mudah dibedakan. |
+| Pulihkan data | Sediakan akses dari layar mulai dan Pengaturan. Formulir satu kolom memakai label **Kode pemulihan**, penjelasan data yang bisa diambil, **Pulihkan catatan**, dan **Batal**. Letakkan kesalahan di dekat isian. Setelah berhasil, tampilkan motor yang dipulihkan dan tombol **Buka Beranda**. |
+| Zona Bahaya | Kartu terakhir di Pengaturan memakai bingkai merah muda dan dua tindakan terpisah. Dialog menampilkan dampak yang dipilih, kolom konfirmasi **HAPUS**, serta **Batal**. Tombol hapus aktif setelah kata yang diminta ditulis. Jelaskan kapan salinan offline dan catatan yang belum tersinkron akan hilang. |
+| Nomor versi | Pada laptop, letakkan versi di kaki panel kiri dengan garis pemisah tipis. Pada HP, tampilkan versi di bawah nama **Odo**, dengan logo di kiri dan indikator koneksi di kanan. Panel kiri dan header HP tetap terlihat saat halaman digulir. |
+| Atur interval | Letakkan **Batal** di samping **Simpan interval**. Jika dibatalkan, tutup editor dan kembalikan fokus ke tautan **Atur interval** pada kartu yang sama. |
+
+Pratinjau berjalan dengan data contoh untuk meninjau susunan dan alur. Uji aplikasi mencakup kamera Android, layar sempit, dan proses pemulihan setelah perangkat disambungkan ke layanan.
 
 [Kebutuhan produk](PRD.md) · [Alur pengguna](ALUR.md) · [Spesifikasi teknis](SPEC.md)
